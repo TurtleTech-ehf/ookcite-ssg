@@ -103,7 +103,7 @@ def _render_entry_html(
     if entry.doi:
         badges.append(
             f'<a class="ook-badge" href="https://doi.org/{_esc(entry.doi)}" '
-            f'target="_blank" rel="noopener noreferrer">DOI</a>'
+            f'target="_blank" rel="noopener noreferrer">DOI: {_esc(entry.doi)}</a>'
         )
         ook_lookup = f"{app_base.rstrip('/')}/app?q={_esc(entry.doi)}"
         badges.append(

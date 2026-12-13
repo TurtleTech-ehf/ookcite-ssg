@@ -292,6 +292,11 @@ def _extract_tags(raw: Any) -> tuple[str, ...]:
 
 
 def _parse_int_year(value: Any) -> int | None:
+    if isinstance(value, dict):
+        parts = value.get("date-parts")
+        if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
+            return _parse_int_year(parts[0][0])
+        return _parse_int_year(value.get("year"))
     if isinstance(value, int) and 1000 <= value <= 2999:
         return value
     if isinstance(value, str):
@@ -330,7 +335,9 @@ def parse_shared_payload(
 
         title = str(_pick("title") or "Untitled").strip()
         authors = _extract_authors(_pick("authors", "author"))
-        year = _parse_int_year(_pick("year", "published_year", "publication_year", "issued"))
+        year = _parse_int_year(_pick("year", "published_year", "publication_year"))
+        if year is None:
+            year = _parse_int_year(_pick("date")) or _parse_int_year(_pick("issued"))
         venue = str(
             _pick("venue", "journal", "container_title", "booktitle", "publisher") or ""
         ).strip()
