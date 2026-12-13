@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from docutils import nodes
+from sphinx.util.osutil import relative_uri
 
 from .cff import CitationMeta
 from .client import CollectionEntry, SharedCollection
@@ -47,6 +48,12 @@ class OokCiteCardNode(nodes.General, nodes.Element):
 
 class OokCiteInlineNode(nodes.Inline, nodes.Element):
     """Represents ``:ookcite:`` inline citation / DOI / collection role."""
+
+
+def _bib_uri(builder: Any, alias: str) -> str:
+    """Resolve the current document URI without adding a page suffix to the asset."""
+    page = builder.get_target_uri(builder.current_docname)
+    return relative_uri(page, f"_static/ookcite/{alias}.bib")
 
 
 def _esc(text: str) -> str:
@@ -288,17 +295,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
     description = collection.description if collection else ""
     accent_style = f' style="--ook-accent:{_esc(node["accent"])};"' if node.get("accent") else ""
 
-    # Relative path from current page to _static/ookcite/<alias>.bib
-    pathto = getattr(self.builder, "get_relative_uri", None)
-    static_bib_href = ""
-    if collection is not None and pathto is not None:
-        try:
-            current_doc = self.builder.current_docname
-            static_bib_href = self.builder.get_relative_uri(
-                current_doc, f"_static/ookcite/{alias}.bib"
-            )
-        except Exception:  # noqa: BLE001
-            static_bib_href = f"_static/ookcite/{alias}.bib"
+    static_bib_href = _bib_uri(self.builder, alias or token) if collection is not None else ""
 
     self.body.append(f'<div class="{_esc(wrap_cls)}"{accent_style}>')
 
@@ -446,12 +443,7 @@ def visit_bib_html(self: Any, node: OokCiteBibNode) -> None:
     api_base = node["api_base"].rstrip("/")
     collapsed = node.get("collapsed", False)
     count = node.get("entry_count", 0)
-    download_href = f"{api_base}/api/v1/shared/{_esc(token)}/export.bib"
-    try:
-        current_doc = self.builder.current_docname
-        download_href = self.builder.get_relative_uri(current_doc, f"_static/ookcite/{alias}.bib")
-    except Exception:  # noqa: BLE001
-        pass
+    download_href = _bib_uri(self.builder, alias or token)
 
     open_attr = "" if collapsed else " open"
     count_pill = f'<span class="ook-count">{count}</span>' if count else ""
