@@ -1,0 +1,24 @@
+#+title: WordPress (wordpress-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=wordpress-ookcite= is a free, zero-dependency WordPress plugin (GPL-2.0-or-later)
+designed for university labs, department websites, and WordPress multisite
+installations where raw =<script>= or =<iframe>= tags are blocked.
+
+- Server-side =wp_remote_get= + WordPress Transients caching (fast, crawlable
+  HTML + Schema.org =ScholarlyArticle= JSON-LD).
+- Gutenberg *OokCite Collection* dynamic block (zero webpack/npm build needed).
+- =[ookcite_collection]= and =[ookcite_bib]= shortcodes with server-side
+  =year=, =tag=, and =oa_only= filters.
+- Named collection aliases under *Settings -> OokCite*.
+- Lazy asset enqueue of the shared =packages/core= faceted browser engine.
+
+* Shortcodes
+
+#+begin_src text
+[ookcite_collection token="MIBWB7dXfZki" group="year" facets="true"]
+[ookcite_collection token="lab" year="2025" oa_only="true"]
+[ookcite_bib token="lab" collapsed="true"]
+#+end_src

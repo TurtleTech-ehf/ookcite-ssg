@@ -11,6 +11,7 @@ Static site generator plugins for [OokCite](https://ookcite.turtletech.us) — b
 | `packages/jekyll-ookcite` | Jekyll (Liquid tags + generator + cache) | Ruby Gem (`jekyll-ookcite`) |
 | `packages/js-ssg` | Astro, Eleventy (11ty), VitePress, Docusaurus, Remark | ESM JS (`@ookcite/ssg`) |
 | `packages/quarto-ookcite` | Quarto (Lua shortcodes, HTML + LaTeX) | Lua extension |
+| `packages/wordpress-ookcite` | WordPress (Gutenberg block + shortcodes + WP Transients) | PHP (GPL-2.0-or-later) |
 
 # Features Across Every Plugin
 

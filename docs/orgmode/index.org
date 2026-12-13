@@ -43,4 +43,5 @@ browser engine (=packages/core=) for faceted filtering, client-side subset
    jekyll
    js-ssg
    quarto
+   wordpress
 #+end_export

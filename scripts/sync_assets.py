@@ -16,6 +16,7 @@ TARGETS = [
     ROOT / "packages" / "jekyll-ookcite" / "assets",
     ROOT / "packages" / "js-ssg" / "assets",
     ROOT / "packages" / "quarto-ookcite" / "_extensions" / "ookcite" / "assets",
+    ROOT / "packages" / "wordpress-ookcite" / "assets",
 ]
 
 
