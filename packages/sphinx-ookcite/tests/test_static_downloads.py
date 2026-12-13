@@ -32,3 +32,24 @@ def test_nested_downloads(tmp_path: Path, builder: str) -> None:
     target = prefix + "_static/ookcite/band.bib"
     assert page.read_text(encoding="utf-8").count(f'href="{target}"') == 2
     assert (page.parent / target).read_text(encoding="utf-8").strip() == SAMPLE_BIB.strip()
+
+
+def test_replace_stale_widget_assets(tmp_path: Path) -> None:
+    from sphinx_ookcite import STATIC_DIR
+
+    src, out = tmp_path / "source", tmp_path / "html"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        'project = "Refresh"\nextensions = ["sphinx_ookcite"]\nookcite_offline = True\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("Refresh\n=======\n", encoding="utf-8")
+    assets = out / "_static"
+    assets.mkdir(parents=True)
+    names = ("ookcite-ssg.css", "ookcite-ssg.js")
+    for name in (*names, "custom.css"):
+        (assets / name).write_bytes(b"old")
+    _build(src, out, tmp_path / "tree")
+    for name in names:
+        assert (assets / name).read_bytes() == (STATIC_DIR / name).read_bytes()
+    assert (assets / "custom.css").read_bytes() == b"old"

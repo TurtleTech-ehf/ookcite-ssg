@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from shutil import copyfile
 from typing import Any
 
 from sphinx.application import Sphinx
 from sphinx.util import logging
-from sphinx.util.fileutil import copy_asset
 
 from .client import (
     DEFAULT_API_BASE,
@@ -166,7 +166,10 @@ def _copy_static_and_artifacts(app: Sphinx, exception: Exception | None) -> None
         return
 
     out_static = Path(app.outdir) / "_static"
-    copy_asset(str(STATIC_DIR), str(out_static))
+    # Rebuilding an existing manual must refresh both parts of the widget.
+    out_static.mkdir(parents=True, exist_ok=True)
+    for name in ("ookcite-ssg.css", "ookcite-ssg.js"):
+        copyfile(STATIC_DIR / name, out_static / name)
 
     # Emit downloadable .bib and .csl.json artifacts for every synced collection
     loaded: dict[str, SharedCollection] = getattr(app.env, "ookcite_loaded_collections", {})
