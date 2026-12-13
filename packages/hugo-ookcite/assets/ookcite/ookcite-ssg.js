@@ -10,6 +10,29 @@
       .replace(/"/g, "&quot;");
   }
 
+  function normalizeEntry(item) {
+    var record = item.metadata && typeof item.metadata === "object" ? item.metadata : item;
+    var date = record.date || record.issued || {};
+    var parts = date["date-parts"];
+    var year = record.year || record.published_year || record.publication_year ||
+      date.year || (parts && parts[0] && parts[0][0]) || date;
+    var match = String(year).match(/^([12]\d{3})(?:-|$)/);
+    var authors = record.authors || record.author || [];
+    if (!Array.isArray(authors)) authors = [authors];
+    return Object.assign({}, record, {
+      cite_key: record.cite_key || record.citation_key || record.key || "",
+      authors: authors.map(function (author) {
+        if (typeof author === "string") return author;
+        if (!author) return "";
+        return author.literal || author.name ||
+          [author.given || author.first, author.family || author.last].filter(Boolean).join(" ");
+      }).filter(Boolean),
+      year: match ? Number(match[1]) : null,
+      venue: record.venue || record.journal || record.booktitle || "",
+      tags: item.tags || record.tags || [],
+    });
+  }
+
   function makeCiteKey(entry) {
     if (entry.cite_key) return String(entry.cite_key).trim();
     var authors = Array.isArray(entry.authors) ? entry.authors : [];
@@ -160,6 +183,7 @@
 
   var api = {
     escHtml: escHtml,
+    normalizeEntry: normalizeEntry,
     makeCiteKey: makeCiteKey,
     entryToBibtex: entryToBibtex,
     entryToCsl: entryToCsl,
@@ -246,7 +270,7 @@
 
     var badges = [];
     if (doi) {
-      badges.push('<a class="ook-badge" href="https://doi.org/' + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">DOI</a>');
+      badges.push('<a class="ook-badge" href="https://doi.org/' + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">DOI: ' + escHtml(doi) + '</a>');
       badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
     }
     if (entry.oa_pdf_url) {
@@ -277,7 +301,8 @@
   }
 
   function mountRichWidget(shell, entries, opts) {
-    var entryMap = {};
+    entries = entries.map(normalizeEntry);
+    var entryMap = Object.create(null);
     entries.forEach(function (e) {
       entryMap[makeCiteKey(e)] = e;
     });

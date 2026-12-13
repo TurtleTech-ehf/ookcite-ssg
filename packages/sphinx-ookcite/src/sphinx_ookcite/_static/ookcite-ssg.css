@@ -90,7 +90,7 @@ html.dark .ookcite-bib-block,
   font-weight: 600;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ook-accent) 16%, transparent);
-  color: var(--ook-accent);
+  color: var(--ook-fg);
 }
 
 .ook-desc {
@@ -110,6 +110,9 @@ html.dark .ookcite-bib-block,
 .ook-btn,
 .ook-badge {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.25rem;
   padding: 0.2rem 0.55rem;
