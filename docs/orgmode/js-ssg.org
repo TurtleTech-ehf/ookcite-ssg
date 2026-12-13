@@ -1,0 +1,12 @@
+#+title: JS SSGs (@ookcite/ssg)
+#+options: toc:nil num:nil
+
+* Overview
+
+=@ookcite/ssg= provides ESM plugins for Astro, Eleventy (11ty), VitePress,
+Docusaurus, and Remark/MDX:
+
+- =@ookcite/ssg/remark= (=remarkOokcite=) for Astro, MDX, and Docusaurus.
+- =@ookcite/ssg/eleventy= (=eleventyPluginOokcite=) for Eleventy async shortcodes.
+- =@ookcite/ssg/markdown-it= (=markdownItOokcite=) for VitePress and markdown-it.
+- =@ookcite/ssg/astro/OokCiteCollection.astro= for native Astro components.

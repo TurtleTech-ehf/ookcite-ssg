@@ -1,0 +1,14 @@
+#+title: Quarto (quarto-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=quarto-ookcite= is a Quarto Lua shortcode extension under
+=_extensions/ookcite/= providing ={{< ookcite-collection >}}= and
+={{< ookcite-bib >}}= with HTML faceted UI injection and LaTeX fallback.
+
+* Installation
+
+#+begin_src bash
+quarto add TurtleTech-ehf/ookcite-ssg/packages/quarto-ookcite
+#+end_src

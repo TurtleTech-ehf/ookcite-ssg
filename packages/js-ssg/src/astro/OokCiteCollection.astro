@@ -1,0 +1,36 @@
+---
+import { fetchCollectionBundle } from "../client.mjs";
+import { renderCollectionHtml } from "../render.mjs";
+
+interface Props {
+  token: string;
+  title?: string;
+  group?: "year" | "none";
+  facets?: boolean;
+  search?: boolean;
+  limit?: number;
+  apiBase?: string;
+  appBase?: string;
+}
+
+const {
+  token,
+  title,
+  group = "year",
+  facets = true,
+  search = true,
+  limit = 0,
+  apiBase,
+  appBase,
+} = Astro.props;
+
+const { token: cleanToken, payload } = await fetchCollectionBundle(token, { apiBase });
+const html = renderCollectionHtml({
+  token: cleanToken,
+  payload,
+  opts: { title, group, facets, search, limit },
+  apiBase,
+  appBase,
+});
+---
+<Fragment set:html={html} />

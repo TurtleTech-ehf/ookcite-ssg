@@ -1,0 +1,7 @@
+baseURL = "https://example.org/"
+title = "hugo-ookcite demo"
+themesDir = "../.."
+
+[module]
+  [[module.imports]]
+    path = "hugo-ookcite"

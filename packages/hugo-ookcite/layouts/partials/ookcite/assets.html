@@ -1,0 +1,10 @@
+{{- /* Lazy per-page asset loader for hugo-ookcite */ -}}
+{{- if or (.HasShortcode "ookcite-collection") (.HasShortcode "ookcite-bib") (.HasShortcode "ookcite-cite") (.Params.ookcite_assets) -}}
+  {{- $css := resources.Get "ookcite/ookcite-ssg.css" | minify | fingerprint -}}
+  {{- $js := resources.Get "ookcite/ookcite-ssg.js" | minify | fingerprint -}}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+  <script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+  {{- if .Params.ookcite_web_component | default true -}}
+  <script defer src="https://ookcite-api.turtletech.us/api/v1/embed/collection.js"></script>
+  {{- end -}}
+{{- end -}}

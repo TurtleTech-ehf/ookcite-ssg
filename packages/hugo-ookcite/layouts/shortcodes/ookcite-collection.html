@@ -1,0 +1,98 @@
+{{- /* Build-time prefetch + SOTA faceted OokCite collection shortcode */ -}}
+{{- $token := .Get "token" | default (.Get 0) -}}
+{{- $mode := .Get "mode" | default "rich" -}}
+{{- $group := .Get "group" | default "year" -}}
+{{- $facets := .Get "facets" | default "true" -}}
+{{- $search := .Get "search" | default "true" -}}
+{{- $limit := int (.Get "limit" | default 0) -}}
+{{- $accent := .Get "accent" | default "" -}}
+{{- $apiBase := .Get "api_base" | default "https://ookcite-api.turtletech.us" -}}
+{{- $appBase := .Get "app_base" | default "https://ookcite.turtletech.us" -}}
+{{- $proxy := .Get "proxy" | default "" -}}
+{{- $customTitle := .Get "title" | default "" -}}
+
+{{- $data := dict -}}
+{{- $entries := slice -}}
+{{- $bibUrl := printf "%s/api/v1/shared/%s/export.bib" $apiBase $token -}}
+{{- $jsonUrl := printf "%s/api/v1/shared/%s" $apiBase $token -}}
+
+{{- with try (resources.GetRemote $jsonUrl (dict "headers" (dict "Accept" "application/json"))) -}}
+  {{- with .Value -}}
+    {{- $data = .Content | transform.Unmarshal -}}
+    {{- $entries = index $data "entries" | default (index $data "items") | default slice -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $staticBibHref := $bibUrl -}}
+{{- with try (resources.GetRemote $bibUrl (dict "headers" (dict "Accept" "application/x-bibtex, text/plain"))) -}}
+  {{- with .Value -}}
+    {{- $publishedBib := .Content | resources.FromString (printf "ookcite/%s.bib" $token) -}}
+    {{- $staticBibHref = $publishedBib.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and (gt $limit 0) (gt (len $entries) $limit) -}}
+  {{- $entries = first $limit $entries -}}
+{{- end -}}
+
+{{- $title := $customTitle | default (index $data "name") | default (printf "OokCite Collection (%s)" $token) -}}
+{{- $desc := index $data "description" | default "" -}}
+{{- $sharedUrl := printf "%s/shared/%s" $appBase $token -}}
+
+<div class="ookcite-widget ookcite-widget--{{ $mode }}"{{ with $accent }} style="--ook-accent:{{ . }};"{{ end }}>
+  {{- if eq $mode "iframe" -}}
+  <iframe class="ook-iframe" src="{{ $apiBase }}/api/v1/shared/{{ $token }}/embed?theme=auto&amp;group={{ $group }}" title="{{ $title }}" loading="lazy" width="100%" height="480" style="border:0;border-radius:10px;"></iframe>
+  {{- else -}}
+    {{- if eq $mode "component" -}}
+    <ookcite-collection token="{{ $token }}" api-base="{{ $apiBase }}" theme="auto" group="{{ $group }}" search="{{ $search }}" bibtex="true" export="true"{{ with $accent }} accent="{{ . }}"{{ end }}>
+    {{- end -}}
+    <div class="ookcite-shell"
+      data-ook-token="{{ $token }}"
+      data-ook-name="{{ $title }}"
+      data-ook-custom-title="{{ $title }}"
+      data-ook-api="{{ $apiBase }}"
+      data-ook-app="{{ $appBase }}"
+      {{- with $proxy }} data-ook-proxy="{{ . }}"{{ end }}
+      data-ook-group="{{ $group }}"
+      data-ook-search="{{ $search }}"
+      data-ook-facets="{{ $facets }}"
+      data-ook-limit="{{ $limit }}">
+      <div class="ook-header">
+        <div class="ook-heading-wrap">
+          <span class="ook-title">{{ $title }}</span>
+          {{- if gt (len $entries) 0 }}<span class="ook-count">{{ len $entries }}</span>{{ end }}
+          {{- with $desc }}<p class="ook-desc">{{ . }}</p>{{ end }}
+        </div>
+        <div class="ook-actions">
+          <a class="ook-btn" href="{{ $staticBibHref }}" download="{{ $token }}.bib">Export .bib</a>
+          <a class="ook-btn ook-btn--primary" href="{{ $sharedUrl }}" target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>
+        </div>
+      </div>
+      <div class="ook-controls"></div>
+      <div class="ook-body">
+        {{- if gt (len $entries) 0 -}}
+        <ul class="ook-list">
+          {{- range $entries -}}
+          <li class="ook-entry">
+            <div class="ook-entry-main">
+              <span class="ook-entry-title">{{ .title | default "Untitled" }}</span>
+              {{- with .authors }}<div class="ook-authors">{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}</div>{{ end }}
+            </div>
+          </li>
+          {{- end -}}
+        </ul>
+        {{- else -}}
+        <div class="ook-empty">Loading references from <a href="{{ $sharedUrl }}" target="_blank" rel="noopener noreferrer">OokCite</a>&hellip;</div>
+        {{- end -}}
+      </div>
+      {{- if gt (len $entries) 0 -}}
+      <script type="application/json" data-ook-data="1">{{ $entries | jsonify | safeJS }}</script>
+      {{- end -}}
+      <div class="ook-footer">
+        <span>Filter or select entries to download a custom <code>.bib</code> / CSL-JSON subset.</span>
+        <span>Powered by <a href="{{ $appBase }}/" target="_blank" rel="noopener noreferrer">OokCite</a></span>
+      </div>
+    </div>
+    {{- if eq $mode "component" }}</ookcite-collection>{{ end -}}
+  {{- end -}}
+</div>

@@ -1,0 +1,17 @@
+{
+  "name": "@ookcite/core",
+  "version": "0.1.0",
+  "description": "Zero-dependency SOTA faceted bibliography UI, subset BibTeX/CSL-JSON exporter, and citation popover engine for OokCite SSG plugins.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./js": "./src/ookcite-ssg.js",
+    "./css": "./src/ookcite-ssg.css"
+  },
+  "files": [
+    "src/"
+  ],
+  "scripts": {
+    "test": "node --test tests/core.test.mjs"
+  }
+}

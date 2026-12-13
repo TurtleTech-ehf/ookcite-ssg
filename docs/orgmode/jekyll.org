@@ -1,0 +1,19 @@
+#+title: Jekyll (jekyll-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=jekyll-ookcite= is a Ruby gem registering ={% ookcite_collection %}= and
+={% ookcite_bib %}= Liquid tags with disk caching and =_site/assets/ookcite/*.bib=
+artifact output.
+
+* Configuration
+
+#+begin_src yaml
+plugins:
+  - jekyll-ookcite
+
+ookcite:
+  collections:
+    femtolab: MIBWB7dXfZki
+#+end_src

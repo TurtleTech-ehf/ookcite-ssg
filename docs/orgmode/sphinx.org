@@ -1,0 +1,47 @@
+#+title: Sphinx (sphinx-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=sphinx-ookcite= integrates OokCite shared collections into Sphinx (both
+reStructuredText, Org-mode via =ox-rst=, and MyST Markdown):
+
+- Named build-time collection sync (=ookcite_collections=) with disk cache and
+  committable offline snapshots (=sphinx-ookcite sync=).
+- Automatic =sphinxcontrib-bibtex= bridge (=ookcite_sync_bibtex = True=).
+- Same-origin =_static/ookcite/<alias>.bib= and =.csl.json= artifact emission.
+- Faceted collection embeds (=.. ookcite-collection::=), canonical BibTeX
+  viewers (=.. ookcite-bib::=), page/book bibliographies with backlinks
+  (=.. ookcite-bibliography::=), and =CITATION.cff= cards (=.. ookcite-cite::=).
+- Resolved inline citations (=:ookcite:`key`=) with hover popovers and
+  anchor links, plus structured LaTeX, EPUB, and plain-text output.
+
+* Configuration
+
+#+begin_src python
+extensions = ["sphinx_ookcite"]
+
+ookcite_collections = {
+    "refs": "y5LhzzlOEYdo",
+}
+ookcite_sync_bibtex = True  # optional sphinxcontrib-bibtex bridge
+ookcite_emit_jsonld = True
+#+end_src
+
+* Directives
+
+#+begin_src rst
+.. ookcite-collection:: refs
+   :group: year
+   :facets: true
+
+.. ookcite-bib:: refs
+   :collapsed: true
+
+.. ookcite-bibliography::
+   :title: Cited References
+
+.. ookcite-cite::
+   :cff: ../../CITATION.cff
+   :collection: refs
+#+end_src

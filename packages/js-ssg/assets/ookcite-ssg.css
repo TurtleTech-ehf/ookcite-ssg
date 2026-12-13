@@ -1,0 +1,495 @@
+/* @ookcite/core: theme-aware SOTA faceted bibliography, BibTeX viewer, citation cards, and popovers */
+
+.ookcite-widget,
+.ookcite-card,
+.ookcite-bib-block {
+  --ook-bg: var(--sy-c-surface, var(--md-default-bg-color, var(--bg-raised, #ffffff)));
+  --ook-bg-subtle: var(--sy-c-bg-weak, var(--md-code-bg-color, var(--bg-surface, #f8fafc)));
+  --ook-fg: var(--sy-c-text, var(--md-default-fg-color, var(--fg, #0f172a)));
+  --ook-muted: var(--sy-c-text-weak, var(--md-default-fg-color--light, var(--fg-muted, #475569)));
+  --ook-border: var(--sy-c-border, var(--md-default-fg-color--lightest, var(--border, #e2e8f0)));
+  --ook-accent: var(--sy-c-link, var(--md-accent-fg-color, var(--accent, #0d9488)));
+  --ook-oa: #16a34a;
+  --ook-radius: 10px;
+  margin: 1.25rem 0;
+  color: var(--ook-fg);
+  font-family: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-widget,
+  :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-card,
+  :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-bib-block {
+    --ook-bg: var(--sy-c-surface, var(--md-default-bg-color, var(--bg-raised, #111827)));
+    --ook-bg-subtle: var(--sy-c-bg-weak, var(--md-code-bg-color, var(--bg-surface, #1e293b)));
+    --ook-fg: var(--sy-c-text, var(--md-default-fg-color, var(--fg, #f1f5f9)));
+    --ook-muted: var(--sy-c-text-weak, var(--md-default-fg-color--light, var(--fg-muted, #94a3b8)));
+    --ook-border: var(--sy-c-border, var(--md-default-fg-color--lightest, var(--border, #334155)));
+    --ook-oa: #4ade80;
+  }
+}
+
+html.dark .ookcite-widget,
+html.dark .ookcite-card,
+html.dark .ookcite-bib-block,
+[data-theme="dark"] .ookcite-widget,
+[data-theme="dark"] .ookcite-card,
+[data-theme="dark"] .ookcite-bib-block,
+[data-md-color-scheme="slate"] .ookcite-widget,
+[data-md-color-scheme="slate"] .ookcite-card,
+[data-md-color-scheme="slate"] .ookcite-bib-block {
+  --ook-bg: var(--sy-c-surface, var(--md-default-bg-color, var(--bg-raised, #111827)));
+  --ook-bg-subtle: var(--sy-c-bg-weak, var(--md-code-bg-color, var(--bg-surface, #1e293b)));
+  --ook-fg: var(--sy-c-text, var(--md-default-fg-color, var(--fg, #f1f5f9)));
+  --ook-muted: var(--sy-c-text-weak, var(--md-default-fg-color--light, var(--fg-muted, #94a3b8)));
+  --ook-border: var(--sy-c-border, var(--md-default-fg-color--lightest, var(--border, #334155)));
+  --ook-oa: #4ade80;
+}
+
+.ookcite-shell,
+.ookcite-card,
+.ookcite-bib-block {
+  border: 1px solid var(--ook-border);
+  border-radius: var(--ook-radius);
+  background: var(--ook-bg);
+  overflow: hidden;
+}
+
+/* Header */
+.ook-header,
+.ook-card-head,
+.ook-bib-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.05rem;
+  background: var(--ook-bg-subtle);
+  border-bottom: 1px solid var(--ook-border);
+}
+
+.ook-heading-wrap {
+  min-width: 0;
+}
+
+.ook-title,
+.ook-card-title {
+  font-weight: 650;
+  font-size: 0.98rem;
+  color: var(--ook-fg);
+}
+
+.ook-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ook-accent) 16%, transparent);
+  color: var(--ook-accent);
+}
+
+.ook-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.84rem;
+  color: var(--ook-muted);
+}
+
+.ook-actions,
+.ook-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.ook-btn,
+.ook-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--ook-border);
+  background: var(--ook-bg);
+  color: var(--ook-fg);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.ook-btn:hover,
+.ook-badge:hover {
+  border-color: var(--ook-accent);
+  color: var(--ook-accent);
+}
+
+.ook-btn--primary,
+.ook-badge--ook {
+  border-color: color-mix(in srgb, var(--ook-accent) 45%, var(--ook-border));
+  color: var(--ook-accent);
+}
+
+.ook-badge--oa {
+  border-color: color-mix(in srgb, var(--ook-oa) 45%, var(--ook-border));
+  color: var(--ook-oa);
+}
+
+/* Faceted toolbar */
+.ook-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 1.05rem;
+  border-bottom: 1px solid var(--ook-border);
+  background: color-mix(in srgb, var(--ook-bg-subtle) 50%, var(--ook-bg));
+}
+
+.ook-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ook-search {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--ook-border);
+  border-radius: 6px;
+  background: var(--ook-bg);
+  color: var(--ook-fg);
+  font-size: 0.85rem;
+}
+
+.ook-search:focus,
+.ook-select:focus {
+  outline: 2px solid color-mix(in srgb, var(--ook-accent) 35%, transparent);
+  border-color: var(--ook-accent);
+}
+
+.ook-select {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--ook-border);
+  border-radius: 6px;
+  background: var(--ook-bg);
+  color: var(--ook-fg);
+  font-size: 0.8rem;
+  max-width: 14rem;
+}
+
+.ook-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.58rem;
+  border: 1px solid var(--ook-border);
+  border-radius: 6px;
+  background: var(--ook-bg);
+  color: var(--ook-fg);
+  font-size: 0.78rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ook-toggle input {
+  accent-color: var(--ook-accent);
+  margin: 0;
+}
+
+.ook-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ook-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid var(--ook-border);
+  background: var(--ook-bg);
+  color: var(--ook-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.ook-chip:hover {
+  border-color: var(--ook-accent);
+  color: var(--ook-fg);
+}
+
+.ook-chip.is-active {
+  background: color-mix(in srgb, var(--ook-accent) 16%, transparent);
+  border-color: var(--ook-accent);
+  color: var(--ook-accent);
+  font-weight: 600;
+}
+
+.ook-chip-count {
+  opacity: 0.72;
+  font-size: 0.7rem;
+}
+
+.ook-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--ook-muted);
+}
+
+.ook-export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Entries */
+.ook-body {
+  max-height: 38rem;
+  overflow-y: auto;
+  padding: 0.5rem 1.05rem 0.85rem;
+}
+
+.ook-year-heading {
+  margin: 0.85rem 0 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ook-muted);
+}
+
+.ook-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.ook-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ook-border) 65%, transparent);
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.ook-entry:last-child {
+  border-bottom: 0;
+}
+
+.ook-entry.is-highlighted {
+  background: color-mix(in srgb, var(--ook-accent) 12%, transparent);
+}
+
+.ook-shell--compact .ook-entry {
+  padding: 0.42rem 0.2rem;
+}
+
+.ook-select-cb {
+  margin-top: 0.25rem;
+  accent-color: var(--ook-accent);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.ook-entry-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ook-entry-title {
+  font-weight: 600;
+  font-size: 0.93rem;
+  color: var(--ook-fg);
+  text-decoration: none;
+}
+
+a.ook-entry-title:hover {
+  color: var(--ook-accent);
+  text-decoration: underline;
+}
+
+.ook-authors {
+  margin-top: 0.16rem;
+  font-size: 0.82rem;
+  color: var(--ook-muted);
+}
+
+.ook-meta {
+  margin-top: 0.16rem;
+  font-size: 0.8rem;
+  color: var(--ook-muted);
+}
+
+.ook-venue {
+  font-style: italic;
+}
+
+.ook-tag {
+  display: inline-block;
+  padding: 0.04rem 0.36rem;
+  margin-left: 0.28rem;
+  border-radius: 4px;
+  background: var(--ook-bg-subtle);
+  border: 1px solid var(--ook-border);
+  font-size: 0.7rem;
+  color: var(--ook-muted);
+}
+
+.ook-entry .ook-badges {
+  margin-top: 0.42rem;
+}
+
+.ook-abstract {
+  margin-top: 0.42rem;
+  font-size: 0.82rem;
+  color: var(--ook-muted);
+}
+
+.ook-abstract summary {
+  cursor: pointer;
+  color: var(--ook-accent);
+  font-weight: 500;
+}
+
+.ook-abstract p {
+  margin: 0.35rem 0 0;
+  line-height: 1.5;
+}
+
+.ook-backlinks {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+}
+
+.ook-backlinks a {
+  color: var(--ook-accent);
+  text-decoration: none;
+  margin-right: 0.25rem;
+}
+
+.ook-empty {
+  padding: 1.15rem 0;
+  font-size: 0.88rem;
+  color: var(--ook-muted);
+}
+
+.ook-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.05rem;
+  border-top: 1px solid var(--ook-border);
+  background: var(--ook-bg-subtle);
+  font-size: 0.75rem;
+  color: var(--ook-muted);
+}
+
+/* Citation card & BibTeX block */
+.ook-card-msg {
+  margin: 0.75rem 1.05rem 0;
+  font-size: 0.84rem;
+  color: var(--ook-muted);
+}
+
+.ook-card-citation {
+  margin: 0.75rem 1.05rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.ook-card-bib,
+.ook-bib-details {
+  margin: 0 1.05rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.ook-bib-details {
+  margin: 0.75rem 1.05rem;
+}
+
+.ook-card-bib summary,
+.ook-bib-details summary {
+  cursor: pointer;
+  color: var(--ook-accent);
+  font-weight: 500;
+}
+
+.ook-card-bib pre,
+.ook-bib-pre {
+  margin: 0.5rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 6px;
+  background: var(--ook-bg-subtle);
+  border: 1px solid var(--ook-border);
+  overflow-x: auto;
+  max-height: 24rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* Inline citation pills & hover popover */
+.ook-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.04rem 0.42rem;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--sy-c-link, var(--ook-accent, #0d9488)) 38%, transparent);
+  background: color-mix(in srgb, var(--sy-c-link, var(--ook-accent, #0d9488)) 8%, transparent);
+  font-size: 0.86em;
+  font-weight: 500;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.ook-inline:hover {
+  background: color-mix(in srgb, var(--sy-c-link, var(--ook-accent, #0d9488)) 16%, transparent);
+}
+
+.ook-popover {
+  position: fixed;
+  z-index: 9999;
+  max-width: 24rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid var(--sy-c-border, #334155);
+  background: var(--sy-c-surface, #0f172a);
+  color: var(--sy-c-text, #f8fafc);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.ook-popover-title {
+  font-weight: 650;
+  margin-bottom: 0.2rem;
+}
+
+.ook-popover-meta {
+  opacity: 0.8;
+  font-size: 0.78rem;
+  margin-bottom: 0.45rem;
+}

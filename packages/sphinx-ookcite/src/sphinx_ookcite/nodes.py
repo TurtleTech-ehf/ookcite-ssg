@@ -1,0 +1,647 @@
+"""Docutils nodes and HTML/LaTeX/text visitors for sphinx-ookcite."""
+
+from __future__ import annotations
+
+import html
+import json
+from typing import Any
+
+from docutils import nodes
+
+from .cff import CitationMeta
+from .client import CollectionEntry, SharedCollection
+
+SHIBUYA_ACCENT_MAP: dict[str, str] = {
+    "teal": "#0d9488",
+    "jade": "#059669",
+    "green": "#16a34a",
+    "blue": "#2563eb",
+    "indigo": "#4f46e5",
+    "iris": "#5b5bd6",
+    "violet": "#7c3aed",
+    "purple": "#9333ea",
+    "crimson": "#dc2626",
+    "red": "#dc2626",
+    "amber": "#d97706",
+    "orange": "#ea580c",
+    "cyan": "#0891b2",
+    "sky": "#0284c7",
+}
+
+
+class OokCiteCollectionNode(nodes.General, nodes.Element):
+    """Represents ``.. ookcite-collection::``."""
+
+
+class OokCiteBibNode(nodes.General, nodes.Element):
+    """Represents ``.. ookcite-bib::`` (canonical BibTeX viewer & download)."""
+
+
+class OokCiteBibliographyNode(nodes.General, nodes.Element):
+    """Represents ``.. ookcite-bibliography::`` (cited references with backlinks)."""
+
+
+class OokCiteCardNode(nodes.General, nodes.Element):
+    """Represents ``.. ookcite-cite::``."""
+
+
+class OokCiteInlineNode(nodes.Inline, nodes.Element):
+    """Represents ``:ookcite:`` inline citation / DOI / collection role."""
+
+
+def _esc(text: str) -> str:
+    return html.escape(text, quote=True)
+
+
+def _bool_attr(val: bool) -> str:
+    return "true" if val else "false"
+
+
+def _safe_json_script(data: Any) -> str:
+    raw = json.dumps(data, ensure_ascii=False)
+    return raw.replace("</", "<\\/")
+
+
+def _render_entry_html(
+    entry: CollectionEntry,
+    *,
+    show_bibtex: bool,
+    show_abstract: bool,
+    app_base: str,
+    backlinks: list[str] | None = None,
+) -> str:
+    key = entry.resolved_key
+    title_html = _esc(entry.title)
+    target_url = (
+        f"https://doi.org/{entry.doi}" if entry.doi else (entry.url or entry.oa_pdf_url or "")
+    )
+    if target_url:
+        title_block = (
+            f'<a class="ook-entry-title" href="{_esc(target_url)}" '
+            f'target="_blank" rel="noopener noreferrer">{title_html}</a>'
+        )
+    else:
+        title_block = f'<span class="ook-entry-title">{title_html}</span>'
+
+    authors_str = entry.formatted_authors()
+    meta_parts: list[str] = []
+    if entry.venue:
+        meta_parts.append(f'<span class="ook-venue">{_esc(entry.venue)}</span>')
+    if entry.year is not None:
+        meta_parts.append(f'<span class="ook-year">{entry.year}</span>')
+    for tg in entry.tags[:4]:
+        meta_parts.append(f'<span class="ook-tag">{_esc(tg)}</span>')
+
+    badges: list[str] = []
+    if entry.doi:
+        badges.append(
+            f'<a class="ook-badge" href="https://doi.org/{_esc(entry.doi)}" '
+            f'target="_blank" rel="noopener noreferrer">DOI</a>'
+        )
+        ook_lookup = f"{app_base.rstrip('/')}/app?q={_esc(entry.doi)}"
+        badges.append(
+            f'<a class="ook-badge ook-badge--ook" href="{ook_lookup}" '
+            f'target="_blank" rel="noopener noreferrer">OokCite</a>'
+        )
+    if entry.oa_pdf_url:
+        badges.append(
+            f'<a class="ook-badge ook-badge--oa" href="{_esc(entry.oa_pdf_url)}" '
+            f'target="_blank" rel="noopener noreferrer">OA PDF</a>'
+        )
+    if show_bibtex:
+        bib = entry.to_bibtex()
+        badges.append(
+            f'<button type="button" class="ook-badge" '
+            f'data-ook-copy-text="{_esc(bib)}">Copy BibTeX</button>'
+        )
+
+    backlinks_html = ""
+    if backlinks:
+        anchors = "".join(
+            f'<a href="#{_esc(bid)}" title="Jump back to citation {i + 1}">&#8617;</a>'
+            for i, bid in enumerate(backlinks)
+        )
+        backlinks_html = f'<span class="ook-backlinks">{anchors}</span>'
+
+    abstract_html = ""
+    if show_abstract and entry.abstract:
+        abstract_html = (
+            f'<details class="ook-abstract"><summary>Abstract</summary>'
+            f"<p>{_esc(entry.abstract)}</p></details>"
+        )
+
+    return (
+        f'<li class="ook-entry" id="ookcite-ref-{_esc(key)}" data-ook-key="{_esc(key)}">'
+        f'<div class="ook-entry-main">{title_block}{backlinks_html}'
+        + (f'<div class="ook-authors">{_esc(authors_str)}</div>' if authors_str else "")
+        + (f'<div class="ook-meta">{" &middot; ".join(meta_parts)}</div>' if meta_parts else "")
+        + (f'<div class="ook-badges">{"".join(badges)}</div>' if badges else "")
+        + abstract_html
+        + "</div></li>"
+    )
+
+
+def _render_rich_shell(
+    entries: list[CollectionEntry],
+    *,
+    token: str,
+    alias: str,
+    title: str,
+    description: str,
+    app_base: str,
+    api_base: str,
+    static_bib_href: str,
+    group: str,
+    search: bool,
+    facets: bool,
+    bibtex: bool,
+    abstract: bool,
+    export: bool,
+    compact: bool,
+    hide_header: bool,
+    limit: int,
+    backlinks_map: dict[str, list[str]] | None = None,
+) -> str:
+    shared_url = f"{app_base.rstrip('/')}/shared/{_esc(token)}" if token else app_base.rstrip("/")
+    export_url = (
+        static_bib_href
+        if static_bib_href
+        else (f"{api_base.rstrip('/')}/api/v1/shared/{_esc(token)}/export.bib" if token else "")
+    )
+    total = len(entries)
+    shown = entries[:limit] if limit > 0 else entries
+
+    header_html = ""
+    if not hide_header:
+        count_pill = f'<span class="ook-count">{len(shown)}</span>' if total else ""
+        actions: list[str] = []
+        if export and export_url:
+            actions.append(
+                f'<a class="ook-btn" href="{_esc(export_url)}" '
+                f'download="{_esc(alias or token or "references")}.bib">Export .bib</a>'
+            )
+        if token:
+            actions.append(
+                f'<a class="ook-btn ook-btn--primary" href="{shared_url}" '
+                f'target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>'
+            )
+        desc_html = f'<p class="ook-desc">{_esc(description)}</p>' if description else ""
+        header_html = (
+            '<div class="ook-header">'
+            f'<div class="ook-heading-wrap"><span class="ook-title">{_esc(title)}</span>'
+            f"{count_pill}{desc_html}</div>"
+            f'<div class="ook-actions">{"".join(actions)}</div>'
+            "</div>"
+        )
+
+    body_html = ""
+    if shown:
+        if group == "year":
+            grouped: dict[str, list[CollectionEntry]] = {}
+            for e in shown:
+                yr = str(e.year) if e.year is not None else "Other"
+                grouped.setdefault(yr, []).append(e)
+            sorted_years = sorted(
+                grouped.keys(),
+                key=lambda y: (0, -int(y)) if y.isdigit() else (1, 0),
+            )
+            sections: list[str] = []
+            for yr in sorted_years:
+                items_html = "".join(
+                    _render_entry_html(
+                        e,
+                        show_bibtex=bibtex,
+                        show_abstract=abstract,
+                        app_base=app_base,
+                        backlinks=(backlinks_map or {}).get(e.resolved_key),
+                    )
+                    for e in grouped[yr]
+                )
+                sections.append(
+                    f'<section class="ook-year-group">'
+                    f'<h4 class="ook-year-heading">{_esc(yr)}</h4>'
+                    f'<ul class="ook-list">{items_html}</ul></section>'
+                )
+            body_html = "".join(sections)
+        else:
+            items_html = "".join(
+                _render_entry_html(
+                    e,
+                    show_bibtex=bibtex,
+                    show_abstract=abstract,
+                    app_base=app_base,
+                    backlinks=(backlinks_map or {}).get(e.resolved_key),
+                )
+                for e in shown
+            )
+            body_html = f'<ul class="ook-list">{items_html}</ul>'
+    else:
+        body_html = (
+            '<div class="ook-empty">Loading references from '
+            f'<a href="{shared_url}" target="_blank" rel="noopener noreferrer">OokCite</a>&hellip;</div>'
+        )
+
+    json_payload = (
+        f'<script type="application/json" data-ook-data="1">'
+        f"{_safe_json_script([e.to_dict() for e in shown])}</script>"
+        if shown
+        else ""
+    )
+
+    compact_cls = " ook-shell--compact" if compact else ""
+    return (
+        f'<div class="ookcite-shell{compact_cls}" '
+        f'data-ook-token="{_esc(token)}" '
+        f'data-ook-name="{_esc(alias or title)}" '
+        f'data-ook-custom-title="{_esc(title)}" '
+        f'data-ook-api="{_esc(api_base.rstrip("/"))}" '
+        f'data-ook-app="{_esc(app_base.rstrip("/"))}" '
+        f'data-ook-group="{_esc(group)}" '
+        f'data-ook-search="{_bool_attr(search)}" '
+        f'data-ook-facets="{_bool_attr(facets)}" '
+        f'data-ook-bibtex="{_bool_attr(bibtex)}" '
+        f'data-ook-abstract="{_bool_attr(abstract)}" '
+        f'data-ook-limit="{limit}">'
+        f"{header_html}"
+        '<div class="ook-controls"></div>'
+        f'<div class="ook-body">{body_html}</div>'
+        f"{json_payload}"
+        '<div class="ook-footer">'
+        '<span>Select entries or filter to export a custom <code>.bib</code> / CSL-JSON subset.</span>'
+        f'<span>Powered by <a href="{_esc(app_base.rstrip("/"))}/" target="_blank" '
+        'rel="noopener noreferrer">OokCite</a></span></div>'
+        "</div>"
+    )
+
+
+def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
+    token = node["token"]
+    alias = node.get("alias", token)
+    mode = node["mode"]
+    api_base = node["api_base"].rstrip("/")
+    app_base = node["app_base"].rstrip("/")
+    extra_cls = " ".join(node.get("classes", []))
+    wrap_cls = f"ookcite-widget ookcite-widget--{mode}" + (f" {extra_cls}" if extra_cls else "")
+    collection: SharedCollection | None = node.get("collection")
+    entries: list[CollectionEntry] = list(node.get("filtered_entries", ()))
+    title = node["title"] or (collection.name if collection else f"OokCite Collection ({token})")
+    description = collection.description if collection else ""
+    accent_style = f' style="--ook-accent:{_esc(node["accent"])};"' if node.get("accent") else ""
+
+    # Relative path from current page to _static/ookcite/<alias>.bib
+    pathto = getattr(self.builder, "get_relative_uri", None)
+    static_bib_href = ""
+    if collection is not None and pathto is not None:
+        try:
+            current_doc = self.builder.current_docname
+            static_bib_href = self.builder.get_relative_uri(
+                current_doc, f"_static/ookcite/{alias}.bib"
+            )
+        except Exception:  # noqa: BLE001
+            static_bib_href = f"_static/ookcite/{alias}.bib"
+
+    self.body.append(f'<div class="{_esc(wrap_cls)}"{accent_style}>')
+
+    if mode == "iframe":
+        params = [
+            f"theme={_esc(node['theme'])}",
+            f"group={_esc(node['group'])}",
+            f"search={_bool_attr(node['search'])}",
+            f"bibtex={_bool_attr(node['bibtex'])}",
+            f"abstract={_bool_attr(node['abstract'])}",
+            f"export={_bool_attr(node['export'])}",
+            f"compact={_bool_attr(node['compact'])}",
+            f"hide_header={_bool_attr(node['hide_header'])}",
+        ]
+        if node["limit"] > 0:
+            params.append(f"limit={node['limit']}")
+        if node["accent"]:
+            params.append(f"accent={_esc(node['accent'])}")
+        src = f"{api_base}/api/v1/shared/{_esc(token)}/embed?{'&amp;'.join(params)}"
+        self.body.append(
+            f'<iframe class="ook-iframe" src="{src}" title="{_esc(title)}" '
+            f'loading="lazy" width="100%" height="{node["height"]}" '
+            'style="border:0;border-radius:10px;" data-ookcite-embed="true"></iframe>'
+        )
+    elif mode == "component":
+        attrs = [
+            f'token="{_esc(token)}"',
+            f'api-base="{_esc(api_base)}"',
+            f'theme="{_esc(node["theme"])}"',
+            f'group="{_esc(node["group"])}"',
+            f'search="{_bool_attr(node["search"])}"',
+            f'bibtex="{_bool_attr(node["bibtex"])}"',
+            f'abstract="{_bool_attr(node["abstract"])}"',
+            f'export="{_bool_attr(node["export"])}"',
+            f'compact="{_bool_attr(node["compact"])}"',
+            f'hide-header="{_bool_attr(node["hide_header"])}"',
+        ]
+        if node["limit"] > 0:
+            attrs.append(f'limit="{node["limit"]}"')
+        if node["accent"]:
+            attrs.append(f'accent="{_esc(node["accent"])}"')
+        shell_html = _render_rich_shell(
+            entries,
+            token=token,
+            alias=alias,
+            title=title,
+            description=description,
+            app_base=app_base,
+            api_base=api_base,
+            static_bib_href=static_bib_href,
+            group=node["group"],
+            search=node["search"],
+            facets=node["facets"],
+            bibtex=node["bibtex"],
+            abstract=node["abstract"],
+            export=node["export"],
+            compact=node["compact"],
+            hide_header=node["hide_header"],
+            limit=node["limit"],
+        )
+        self.body.append(f'<ookcite-collection {" ".join(attrs)}>{shell_html}</ookcite-collection>')
+    else:
+        # "rich" (default SOTA faceted UI) or "static"
+        self.body.append(
+            _render_rich_shell(
+                entries,
+                token=token,
+                alias=alias,
+                title=title,
+                description=description,
+                app_base=app_base,
+                api_base=api_base,
+                static_bib_href=static_bib_href,
+                group=node["group"],
+                search=node["search"],
+                facets=node["facets"] and mode != "static",
+                bibtex=node["bibtex"],
+                abstract=node["abstract"],
+                export=node["export"],
+                compact=node["compact"],
+                hide_header=node["hide_header"],
+                limit=node["limit"],
+            )
+        )
+
+    if node.get("jsonld") and collection is not None:
+        self.body.append(
+            '<script type="application/ld+json">'
+            f"{_safe_json_script(collection.to_jsonld(app_base))}</script>"
+        )
+
+    self.body.append("</div>\n")
+    raise nodes.SkipNode
+
+
+def visit_collection_text(self: Any, node: OokCiteCollectionNode) -> None:
+    collection: SharedCollection | None = node.get("collection")
+    entries: list[CollectionEntry] = list(node.get("filtered_entries", ()))
+    app_base = node["app_base"].rstrip("/")
+    token = node["token"]
+    title = node["title"] or (collection.name if collection else f"OokCite Collection {token}")
+    self.new_state(0)
+    self.add_text(f"{title} ({app_base}/shared/{token})")
+    self.end_state()
+    if node["limit"] > 0:
+        entries = entries[: node["limit"]]
+    for e in entries:
+        authors = e.formatted_authors()
+        yr = f" ({e.year})" if e.year else ""
+        doi = f" doi:{e.doi}" if e.doi else ""
+        self.new_state(2)
+        self.add_text(f"- {authors}{yr}. {e.title}.{doi}")
+        self.end_state()
+    raise nodes.SkipNode
+
+
+def visit_collection_latex(self: Any, node: OokCiteCollectionNode) -> None:
+    collection: SharedCollection | None = node.get("collection")
+    entries: list[CollectionEntry] = list(node.get("filtered_entries", ()))
+    app_base = node["app_base"].rstrip("/")
+    token = node["token"]
+    title = node["title"] or (collection.name if collection else f"OokCite Collection {token}")
+    self.body.append(f"\n\\textbf{{{self.encode(title)}}} ")
+    self.body.append(f"(\\sphinxurl{{{app_base}/shared/{token}}})\n")
+    if entries:
+        if node["limit"] > 0:
+            entries = entries[: node["limit"]]
+        self.body.append("\\begin{itemize}\n")
+        for e in entries:
+            authors = self.encode(e.formatted_authors())
+            yr = f" ({e.year})" if e.year else ""
+            ttl = self.encode(e.title)
+            doi = f" doi:{self.encode(e.doi)}" if e.doi else ""
+            self.body.append(f"\\item {authors}{yr}. {ttl}.{doi}\n")
+        self.body.append("\\end{itemize}\n")
+    raise nodes.SkipNode
+
+
+def visit_bib_html(self: Any, node: OokCiteBibNode) -> None:
+    bib_text = node["bibtex"]
+    token = node["token"]
+    alias = node["alias"]
+    title = node["title"]
+    app_base = node["app_base"].rstrip("/")
+    api_base = node["api_base"].rstrip("/")
+    collapsed = node.get("collapsed", False)
+    count = node.get("entry_count", 0)
+    download_href = f"{api_base}/api/v1/shared/{_esc(token)}/export.bib"
+    try:
+        current_doc = self.builder.current_docname
+        download_href = self.builder.get_relative_uri(current_doc, f"_static/ookcite/{alias}.bib")
+    except Exception:  # noqa: BLE001
+        pass
+
+    open_attr = "" if collapsed else " open"
+    count_pill = f'<span class="ook-count">{count}</span>' if count else ""
+    self.body.append(
+        '<div class="ookcite-bib-block">'
+        '<div class="ook-bib-head">'
+        f'<div><span class="ook-title">{_esc(title)}</span>{count_pill}</div>'
+        '<div class="ook-actions">'
+        f'<button type="button" class="ook-btn" data-ook-copy-text="{_esc(bib_text)}">Copy .bib</button>'
+        f'<a class="ook-btn" href="{_esc(download_href)}" download="{_esc(alias)}.bib">Download .bib</a>'
+        f'<a class="ook-btn ook-btn--primary" href="{_esc(app_base)}/shared/{_esc(token)}" '
+        'target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>'
+        "</div></div>"
+        f'<details class="ook-bib-details"{open_attr}>'
+        f"<summary>BibTeX source ({_esc(alias)}.bib)</summary>"
+        f'<pre class="ook-bib-pre"><code>{_esc(bib_text)}</code></pre></details>'
+        "</div>\n"
+    )
+    raise nodes.SkipNode
+
+
+def visit_bib_text(self: Any, node: OokCiteBibNode) -> None:
+    self.new_state(0)
+    self.add_text(f"{node['title']}\n\n{node['bibtex']}")
+    self.end_state()
+    raise nodes.SkipNode
+
+
+def visit_bib_latex(self: Any, node: OokCiteBibNode) -> None:
+    self.body.append(f"\n\\begin{{sphinxVerbatim}}[commandchars=\\\\\\{{\\}}]\n{node['bibtex']}\n\\end{{sphinxVerbatim}}\n")
+    raise nodes.SkipNode
+
+
+def visit_bibliography_html(self: Any, node: OokCiteBibliographyNode) -> None:
+    entries: list[CollectionEntry] = list(node.get("entries", ()))
+    backlinks: dict[str, list[str]] = node.get("backlinks", {})
+    title = node.get("title") or "References"
+    app_base = node["app_base"].rstrip("/")
+    api_base = node["api_base"].rstrip("/")
+    shell = _render_rich_shell(
+        entries,
+        token="",
+        alias="references",
+        title=title,
+        description="",
+        app_base=app_base,
+        api_base=api_base,
+        static_bib_href="",
+        group=node.get("group", "none"),
+        search=node.get("search", True),
+        facets=node.get("facets", True),
+        bibtex=True,
+        abstract=True,
+        export=False,
+        compact=node.get("compact", False),
+        hide_header=False,
+        limit=0,
+        backlinks_map=backlinks,
+    )
+    self.body.append(f'<div class="ookcite-widget ookcite-widget--bibliography">{shell}</div>\n')
+    raise nodes.SkipNode
+
+
+def visit_bibliography_text(self: Any, node: OokCiteBibliographyNode) -> None:
+    self.new_state(0)
+    self.add_text(node.get("title") or "References")
+    self.end_state()
+    for e in node.get("entries", ()):
+        self.new_state(2)
+        self.add_text(f"- {e.formatted_authors()} ({e.year or 'n.d.'}). {e.title}.")
+        self.end_state()
+    raise nodes.SkipNode
+
+
+def visit_bibliography_latex(self: Any, node: OokCiteBibliographyNode) -> None:
+    entries: list[CollectionEntry] = list(node.get("entries", ()))
+    if not entries:
+        raise nodes.SkipNode
+    self.body.append("\\begin{thebibliography}{99}\n")
+    for e in entries:
+        self.body.append(
+            f"\\bibitem{{{self.encode(e.resolved_key)}}} "
+            f"{self.encode(e.formatted_authors())} ({e.year or 'n.d.'}). "
+            f"{self.encode(e.title)}.\n"
+        )
+    self.body.append("\\end{thebibliography}\n")
+    raise nodes.SkipNode
+
+
+def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
+    meta: CitationMeta = node["meta"]
+    app_base = node["app_base"].rstrip("/")
+    heading = node.get("heading") or "How to cite"
+    collection_token = node.get("collection_token") or ""
+    extra_cls = " ".join(node.get("classes", []))
+    wrap_cls = "ookcite-card" + (f" {extra_cls}" if extra_cls else "")
+    bibtex = meta.to_bibtex()
+
+    actions: list[str] = [
+        f'<button type="button" class="ook-badge" '
+        f'data-ook-copy-text="{_esc(bibtex)}">Copy BibTeX</button>'
+    ]
+    if meta.doi:
+        actions.append(
+            f'<a class="ook-badge" href="https://doi.org/{_esc(meta.doi)}" '
+            f'target="_blank" rel="noopener noreferrer">DOI: {_esc(meta.doi)}</a>'
+        )
+        actions.append(
+            f'<a class="ook-badge ook-badge--ook" '
+            f'href="{_esc(app_base)}/app?q={_esc(meta.doi)}" '
+            f'target="_blank" rel="noopener noreferrer">Open in OokCite</a>'
+        )
+    elif meta.url:
+        actions.append(
+            f'<a class="ook-badge" href="{_esc(meta.url)}" '
+            f'target="_blank" rel="noopener noreferrer">Repository</a>'
+        )
+    if collection_token:
+        actions.append(
+            f'<a class="ook-badge ook-badge--ook" '
+            f'href="{_esc(app_base)}/shared/{_esc(collection_token)}" '
+            f'target="_blank" rel="noopener noreferrer">Collection in OokCite</a>'
+        )
+
+    msg_html = f'<p class="ook-card-msg">{_esc(meta.message)}</p>' if meta.message else ""
+    jsonld_html = ""
+    if node.get("jsonld"):
+        jsonld_html = (
+            '<script type="application/ld+json">'
+            f"{_safe_json_script(meta.to_jsonld())}</script>"
+        )
+    self.body.append(
+        f'<aside class="{_esc(wrap_cls)}">'
+        f'<div class="ook-card-head"><span class="ook-card-title">{_esc(heading)}</span>'
+        f'<div class="ook-badges">{"".join(actions)}</div></div>'
+        f"{msg_html}"
+        f'<p class="ook-card-citation">{_esc(meta.formatted_citation())}</p>'
+        f'<details class="ook-card-bib"><summary>BibTeX</summary>'
+        f'<pre><code>{_esc(bibtex)}</code></pre></details>'
+        f"{jsonld_html}</aside>\n"
+    )
+    raise nodes.SkipNode
+
+
+def visit_card_text(self: Any, node: OokCiteCardNode) -> None:
+    meta: CitationMeta = node["meta"]
+    self.new_state(0)
+    self.add_text(f"{node.get('heading') or 'How to cite'}:\n{meta.formatted_citation()}\n")
+    self.end_state()
+    raise nodes.SkipNode
+
+
+def visit_card_latex(self: Any, node: OokCiteCardNode) -> None:
+    meta: CitationMeta = node["meta"]
+    heading = self.encode(node.get("heading") or "How to cite")
+    self.body.append(f"\n\\textbf{{{heading}:}} {self.encode(meta.formatted_citation())}\n")
+    raise nodes.SkipNode
+
+
+def visit_inline_html(self: Any, node: OokCiteInlineNode) -> None:
+    href = node["href"]
+    label = node["label"]
+    kind = node.get("kind", "doi")
+    cite_id = node.get("cite_id", "")
+    is_internal = href.startswith("#")
+    target_attrs = "" if is_internal else ' target="_blank" rel="noopener noreferrer"'
+    id_attr = f' id="{_esc(cite_id)}"' if cite_id else ""
+    pop_attrs = ""
+    if node.get("pop_title"):
+        pop_attrs = (
+            f' data-ook-title="{_esc(node["pop_title"])}"'
+            f' data-ook-authors="{_esc(node.get("pop_authors", ""))}"'
+            f' data-ook-venue="{_esc(node.get("pop_venue", ""))}"'
+            f' data-ook-year="{_esc(str(node.get("pop_year") or ""))}"'
+        )
+    self.body.append(
+        f'<a class="ook-inline ook-inline--{_esc(kind)}"{id_attr} '
+        f'href="{_esc(href)}"{target_attrs}{pop_attrs}>{_esc(label)}</a>'
+    )
+    raise nodes.SkipNode
+
+
+def visit_inline_text(self: Any, node: OokCiteInlineNode) -> None:
+    self.add_text(f"{node['label']} ({node['href']})")
+    raise nodes.SkipNode
+
+
+def visit_inline_latex(self: Any, node: OokCiteInlineNode) -> None:
+    if node.get("cite_key") and node["href"].startswith("#"):
+        self.body.append(f"\\cite{{{self.encode(node['cite_key'])}}}")
+    else:
+        self.body.append(f"\\sphinxhref{{{node['href']}}}{{{self.encode(node['label'])}}}")
+    raise nodes.SkipNode

@@ -1,0 +1,24 @@
+#+title: MkDocs (mkdocs-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=mkdocs-ookcite= is an MkDocs and Material for MkDocs plugin supporting build-time
+JSON and =.bib= prefetch, local caching, static =assets/ookcite/<alias>.bib=
+generation, and the shared SOTA faceted bibliography UI.
+
+* Configuration
+
+#+begin_src yaml
+plugins:
+  - search
+  - ookcite:
+      collections:
+        refs: y5LhzzlOEYdo
+      prerender: true
+#+end_src
+
+* Markdown Fences
+
+Use =ookcite-collection=, =ookcite-bib=, and =ookcite-cite= fenced code blocks
+in any MkDocs page.

@@ -1,0 +1,746 @@
+/* @ookcite/core: SOTA faceted bibliography engine, BibTeX/CSL-JSON subset exporter & citation popovers */
+(function (root) {
+  "use strict";
+
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function makeCiteKey(entry) {
+    if (entry.cite_key) return String(entry.cite_key).trim();
+    var authors = Array.isArray(entry.authors) ? entry.authors : [];
+    var surname = "ref";
+    if (authors.length) {
+      var first = String(authors[0] || "").trim();
+      surname = first.indexOf(",") !== -1 ? first.split(",")[0].trim() : first.split(/\s+/).pop();
+    }
+    surname = String(surname || "ref").replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "ref";
+    var year = entry.year ? String(entry.year) : "nd";
+    var words = String(entry.title || "").match(/[A-Za-z0-9]+/g) || [];
+    var stop = { a: 1, an: 1, the: 1, on: 1, of: 1, in: 1, for: 1, and: 1, to: 1, with: 1 };
+    var word = "";
+    for (var i = 0; i < words.length; i++) {
+      var low = words[i].toLowerCase();
+      if (!stop[low]) {
+        word = low;
+        break;
+      }
+    }
+    return surname + year + word;
+  }
+
+  function entryToBibtex(entry) {
+    if (entry.bibtex && String(entry.bibtex).trim()) {
+      return String(entry.bibtex).trim();
+    }
+    var etype = String(entry.entry_type || entry.type || "article").toLowerCase();
+    var key = makeCiteKey(entry);
+    var authors = Array.isArray(entry.authors) ? entry.authors : [];
+    var venue = entry.venue || entry.journal || "";
+    var lines = ["@" + etype + "{" + key + ","];
+    if (entry.title) lines.push("  title = {{" + entry.title + "}},");
+    if (authors.length) lines.push("  author = {" + authors.join(" and ") + "},");
+    if (venue) {
+      var field = etype === "inproceedings" || etype === "incollection" ? "booktitle" : "journal";
+      lines.push("  " + field + " = {" + venue + "},");
+    }
+    if (entry.year) lines.push("  year = {" + entry.year + "},");
+    if (entry.volume) lines.push("  volume = {" + entry.volume + "},");
+    if (entry.issue || entry.number) lines.push("  number = {" + (entry.issue || entry.number) + "},");
+    if (entry.pages) lines.push("  pages = {" + entry.pages + "},");
+    if (entry.doi) lines.push("  doi = {" + entry.doi + "},");
+    if (entry.url) lines.push("  url = {" + entry.url + "},");
+    lines.push("}");
+    return lines.join("\n");
+  }
+
+  function entryToCsl(entry) {
+    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(function (name) {
+      var s = String(name || "").trim();
+      if (s.indexOf(",") !== -1) {
+        var parts = s.split(",");
+        return { family: parts[0].trim(), given: parts.slice(1).join(",").trim() };
+      }
+      var tokens = s.split(/\s+/);
+      if (tokens.length === 1) return { literal: s };
+      return { family: tokens.pop(), given: tokens.join(" ") };
+    });
+    var csl = {
+      id: makeCiteKey(entry),
+      type: (entry.entry_type === "inproceedings" ? "paper-conference" : "article-journal"),
+      title: entry.title || "Untitled",
+      author: authors,
+    };
+    if (entry.year) csl.issued = { "date-parts": [[Number(entry.year)]] };
+    if (entry.venue || entry.journal) csl["container-title"] = entry.venue || entry.journal;
+    if (entry.doi) csl.DOI = entry.doi;
+    if (entry.url) csl.URL = entry.url;
+    return csl;
+  }
+
+  function formatCitation(entry, style) {
+    var authors = Array.isArray(entry.authors) ? entry.authors : [];
+    var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
+    var year = entry.year ? String(entry.year) : "n.d.";
+    var title = entry.title || "Untitled";
+    var venue = entry.venue || entry.journal || "";
+    var doiPart = entry.doi ? " https://doi.org/" + entry.doi : "";
+
+    if (style === "ieee") {
+      return (authorStr ? authorStr + ', "' : '"') + title + '," ' + (venue ? venue + ", " : "") + year + "." + doiPart;
+    }
+    if (style === "chicago") {
+      return (authorStr ? authorStr + ". " : "") + '"' + title + '." ' + (venue ? venue + " " : "") + "(" + year + ")." + doiPart;
+    }
+    // Default APA-like format
+    return (authorStr ? authorStr + " " : "") + "(" + year + "). " + title + "." + (venue ? " " + venue + "." : "") + doiPart;
+  }
+
+  function filterAndSortEntries(entries, state) {
+    var q = String(state.query || "").trim().toLowerCase();
+    var year = state.year ? String(state.year) : "";
+    var venue = state.venue ? String(state.venue) : "";
+    var tag = state.tag ? String(state.tag) : "";
+    var entryType = state.entryType ? String(state.entryType) : "";
+    var oaOnly = Boolean(state.oaOnly);
+    var sortBy = state.sort || "year-desc";
+
+    var filtered = entries.filter(function (e) {
+      if (year && String(e.year || "") !== year) return false;
+      if (venue && String(e.venue || e.journal || "") !== venue) return false;
+      if (entryType && String(e.entry_type || "article").toLowerCase() !== entryType) return false;
+      if (oaOnly && !e.oa_pdf_url) return false;
+      if (tag) {
+        var tags = Array.isArray(e.tags) ? e.tags : [];
+        if (tags.indexOf(tag) === -1) return false;
+      }
+      if (q) {
+        var hay = [
+          e.title,
+          Array.isArray(e.authors) ? e.authors.join(" ") : e.authors,
+          e.venue,
+          e.journal,
+          e.year,
+          e.doi,
+          e.abstract,
+          Array.isArray(e.tags) ? e.tags.join(" ") : "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    filtered.sort(function (a, b) {
+      if (sortBy === "year-asc") return (Number(a.year) || 9999) - (Number(b.year) || 9999);
+      if (sortBy === "author-asc") {
+        var aa = (Array.isArray(a.authors) && a.authors[0]) || "";
+        var ba = (Array.isArray(b.authors) && b.authors[0]) || "";
+        return String(aa).localeCompare(String(ba));
+      }
+      if (sortBy === "title-asc") return String(a.title || "").localeCompare(String(b.title || ""));
+      return (Number(b.year) || 0) - (Number(a.year) || 0);
+    });
+
+    return filtered;
+  }
+
+  function exportSubsetBibtex(entries) {
+    return entries.map(entryToBibtex).join("\n\n") + (entries.length ? "\n" : "");
+  }
+
+  function exportSubsetCsl(entries) {
+    return JSON.stringify(entries.map(entryToCsl), null, 2);
+  }
+
+  var api = {
+    escHtml: escHtml,
+    makeCiteKey: makeCiteKey,
+    entryToBibtex: entryToBibtex,
+    entryToCsl: entryToCsl,
+    formatCitation: formatCitation,
+    filterAndSortEntries: filterAndSortEntries,
+    exportSubsetBibtex: exportSubsetBibtex,
+    exportSubsetCsl: exportSubsetCsl,
+  };
+
+  root.OokCiteSSG = api;
+
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  function copyToClipboard(text, btn, label) {
+    if (!text) return;
+    var orig = btn.textContent;
+    function flash() {
+      btn.textContent = label || "Copied!";
+      setTimeout(function () {
+        btn.textContent = orig;
+      }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flash, function () {
+        fallbackCopy(text, flash);
+      });
+    } else {
+      fallbackCopy(text, flash);
+    }
+  }
+
+  function fallbackCopy(text, onDone) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      onDone();
+    } catch (_err) {
+      // Ignore restricted clipboard contexts.
+    }
+    document.body.removeChild(ta);
+  }
+
+  function downloadFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function renderEntryCard(entry, opts) {
+    var key = makeCiteKey(entry);
+    var authors = Array.isArray(entry.authors) ? entry.authors : [];
+    var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
+    var venue = entry.venue || entry.journal || "";
+    var doi = String(entry.doi || "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+    var href = doi ? "https://doi.org/" + doi : (entry.url || entry.oa_pdf_url || "");
+    var titleHtml = href
+      ? '<a class="ook-entry-title" href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escHtml(entry.title || "Untitled") + "</a>"
+      : '<span class="ook-entry-title">' + escHtml(entry.title || "Untitled") + "</span>";
+
+    var meta = [];
+    if (venue) meta.push('<span class="ook-venue">' + escHtml(venue) + "</span>");
+    if (entry.year) meta.push('<span class="ook-year">' + escHtml(entry.year) + "</span>");
+    if (Array.isArray(entry.tags) && entry.tags.length) {
+      entry.tags.slice(0, 4).forEach(function (t) {
+        meta.push('<span class="ook-tag">' + escHtml(t) + "</span>");
+      });
+    }
+
+    var badges = [];
+    if (doi) {
+      badges.push('<a class="ook-badge" href="https://doi.org/' + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">DOI</a>');
+      badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
+    }
+    if (entry.oa_pdf_url) {
+      badges.push('<a class="ook-badge ook-badge--oa" href="' + escHtml(entry.oa_pdf_url) + '" target="_blank" rel="noopener noreferrer">OA PDF</a>');
+    }
+    if (opts.showBibtex) {
+      badges.push('<button type="button" class="ook-badge" data-ook-copy-bib="' + escHtml(key) + '">Copy BibTeX</button>');
+      badges.push('<button type="button" class="ook-badge" data-ook-copy-apa="' + escHtml(key) + '">Copy APA</button>');
+    }
+
+    var abstractHtml = "";
+    if (opts.showAbstract && entry.abstract) {
+      abstractHtml = '<details class="ook-abstract"><summary>Abstract</summary><p>' + escHtml(entry.abstract) + "</p></details>";
+    }
+
+    var checked = opts.selectedKeys.has(key) ? " checked" : "";
+    return (
+      '<li class="ook-entry" id="ookcite-ref-' + escHtml(key) + '" data-ook-key="' + escHtml(key) + '">' +
+      '<input type="checkbox" class="ook-select-cb" data-ook-select="' + escHtml(key) + '" aria-label="Select reference"' + checked + ">" +
+      '<div class="ook-entry-main">' +
+      titleHtml +
+      (authorStr ? '<div class="ook-authors">' + escHtml(authorStr) + "</div>" : "") +
+      (meta.length ? '<div class="ook-meta">' + meta.join(" &middot; ") + "</div>" : "") +
+      (badges.length ? '<div class="ook-badges">' + badges.join("") + "</div>" : "") +
+      abstractHtml +
+      "</div></li>"
+    );
+  }
+
+  function mountRichWidget(shell, entries, opts) {
+    var entryMap = {};
+    entries.forEach(function (e) {
+      entryMap[makeCiteKey(e)] = e;
+    });
+
+    var state = {
+      query: "",
+      year: "",
+      venue: "",
+      tag: "",
+      entryType: "",
+      oaOnly: false,
+      sort: "year-desc",
+    };
+    var selectedKeys = new Set();
+
+    // Compute facet counts
+    var yearCounts = {};
+    var venueCounts = {};
+    var tagCounts = {};
+    var typeCounts = {};
+    var oaCount = 0;
+
+    entries.forEach(function (e) {
+      if (e.year) yearCounts[String(e.year)] = (yearCounts[String(e.year)] || 0) + 1;
+      var v = e.venue || e.journal || "";
+      if (v) venueCounts[v] = (venueCounts[v] || 0) + 1;
+      var t = String(e.entry_type || "article").toLowerCase();
+      typeCounts[t] = (typeCounts[t] || 0) + 1;
+      if (e.oa_pdf_url) oaCount += 1;
+      if (Array.isArray(e.tags)) {
+        e.tags.forEach(function (tg) {
+          tagCounts[tg] = (tagCounts[tg] || 0) + 1;
+        });
+      }
+    });
+
+    var controlsEl = shell.querySelector(".ook-controls");
+    var bodyEl = shell.querySelector(".ook-body");
+    if (!controlsEl || !bodyEl) return;
+
+    var years = Object.keys(yearCounts).sort(function (a, b) {
+      return Number(b) - Number(a);
+    });
+    var venues = Object.keys(venueCounts).sort(function (a, b) {
+      return venueCounts[b] - venueCounts[a] || a.localeCompare(b);
+    });
+    var tags = Object.keys(tagCounts).sort(function (a, b) {
+      return tagCounts[b] - tagCounts[a] || a.localeCompare(b);
+    });
+    var types = Object.keys(typeCounts).sort();
+
+    var showFacets = opts.showFacets !== false;
+    var controlsHtml = "";
+
+    if (opts.showSearch !== false || showFacets) {
+      controlsHtml += '<div class="ook-search-row">';
+      if (opts.showSearch !== false) {
+        controlsHtml +=
+          '<input type="search" class="ook-search" placeholder="Search ' +
+          entries.length +
+          ' references (title, author, venue, DOI, tag)..." aria-label="Search references">';
+      }
+      if (showFacets && venues.length > 1) {
+        controlsHtml +=
+          '<select class="ook-select" data-ook-facet="venue" aria-label="Filter by venue">' +
+          '<option value="">All venues (' + venues.length + ")</option>" +
+          venues
+            .map(function (v) {
+              return '<option value="' + escHtml(v) + '">' + escHtml(v) + " (" + venueCounts[v] + ")</option>";
+            })
+            .join("") +
+          "</select>";
+      }
+      if (showFacets && types.length > 1) {
+        controlsHtml +=
+          '<select class="ook-select" data-ook-facet="type" aria-label="Filter by entry type">' +
+          '<option value="">All types</option>' +
+          types
+            .map(function (t) {
+              return '<option value="' + escHtml(t) + '">' + escHtml(t) + " (" + typeCounts[t] + ")</option>";
+            })
+            .join("") +
+          "</select>";
+      }
+      if (showFacets) {
+        controlsHtml +=
+          '<select class="ook-select" data-ook-facet="sort" aria-label="Sort references">' +
+          '<option value="year-desc">Newest first</option>' +
+          '<option value="year-asc">Oldest first</option>' +
+          '<option value="author-asc">Author (A–Z)</option>' +
+          '<option value="title-asc">Title (A–Z)</option>' +
+          "</select>";
+      }
+      if (showFacets && oaCount > 0) {
+        controlsHtml +=
+          '<label class="ook-toggle"><input type="checkbox" data-ook-facet="oa"> OA PDF (' + oaCount + ")</label>";
+      }
+      controlsHtml += "</div>";
+    }
+
+    if (showFacets && years.length > 1) {
+      controlsHtml +=
+        '<div class="ook-chips" data-ook-chip-group="year">' +
+        '<button type="button" class="ook-chip is-active" data-ook-year="">All <span class="ook-chip-count">' + entries.length + "</span></button>" +
+        years
+          .slice(0, 12)
+          .map(function (yr) {
+            return (
+              '<button type="button" class="ook-chip" data-ook-year="' + escHtml(yr) + '">' +
+              escHtml(yr) + ' <span class="ook-chip-count">' + yearCounts[yr] + "</span></button>"
+            );
+          })
+          .join("") +
+        "</div>";
+    }
+
+    if (showFacets && tags.length > 0) {
+      controlsHtml +=
+        '<div class="ook-chips" data-ook-chip-group="tag">' +
+        tags
+          .slice(0, 12)
+          .map(function (tg) {
+            return (
+              '<button type="button" class="ook-chip" data-ook-tag="' + escHtml(tg) + '">#' +
+              escHtml(tg) + ' <span class="ook-chip-count">' + tagCounts[tg] + "</span></button>"
+            );
+          })
+          .join("") +
+        "</div>";
+    }
+
+    controlsHtml +=
+      '<div class="ook-status-bar">' +
+      '<span class="ook-status-text" aria-live="polite"></span>' +
+      '<div class="ook-export-bar">' +
+      '<button type="button" class="ook-btn" data-ook-export="bib">Download .bib</button>' +
+      '<button type="button" class="ook-btn" data-ook-export="csl">Download CSL-JSON</button>' +
+      '<button type="button" class="ook-btn" data-ook-export="copy-bib">Copy subset BibTeX</button>' +
+      '<button type="button" class="ook-btn" data-ook-reset="1" style="display:none;">Reset filters</button>' +
+      "</div></div>";
+
+    controlsEl.innerHTML = controlsHtml;
+
+    var statusText = controlsEl.querySelector(".ook-status-text");
+    var resetBtn = controlsEl.querySelector("[data-ook-reset]");
+
+    function activeExportSet(visible) {
+      if (selectedKeys.size > 0) {
+        return entries.filter(function (e) {
+          return selectedKeys.has(makeCiteKey(e));
+        });
+      }
+      return visible;
+    }
+
+    function renderList() {
+      var visible = filterAndSortEntries(entries, state);
+      var isFiltered = Boolean(
+        state.query || state.year || state.venue || state.tag || state.entryType || state.oaOnly
+      );
+      if (resetBtn) resetBtn.style.display = isFiltered || selectedKeys.size > 0 ? "" : "none";
+
+      var target = activeExportSet(visible);
+      if (statusText) {
+        var msg = "Showing " + visible.length + " of " + entries.length;
+        if (selectedKeys.size > 0) msg += " · " + selectedKeys.size + " selected for export";
+        statusText.textContent = msg;
+      }
+
+      if (!visible.length) {
+        bodyEl.innerHTML = '<div class="ook-empty">No references match the current filters.</div>';
+        return;
+      }
+
+      var renderOpts = {
+        appBase: opts.appBase,
+        showBibtex: opts.showBibtex !== false,
+        showAbstract: opts.showAbstract !== false,
+        selectedKeys: selectedKeys,
+      };
+
+      if (opts.group === "year" && (state.sort === "year-desc" || state.sort === "year-asc")) {
+        var buckets = {};
+        var order = [];
+        visible.forEach(function (e) {
+          var yr = e.year ? String(e.year) : "Other";
+          if (!buckets[yr]) {
+            buckets[yr] = [];
+            order.push(yr);
+          }
+          buckets[yr].push(e);
+        });
+        bodyEl.innerHTML = order
+          .map(function (yr) {
+            return (
+              '<section class="ook-year-group"><h4 class="ook-year-heading">' + escHtml(yr) + "</h4>" +
+              '<ul class="ook-list">' +
+              buckets[yr].map(function (e) { return renderEntryCard(e, renderOpts); }).join("") +
+              "</ul></section>"
+            );
+          })
+          .join("");
+      } else {
+        bodyEl.innerHTML =
+          '<ul class="ook-list">' +
+          visible.map(function (e) { return renderEntryCard(e, renderOpts); }).join("") +
+          "</ul>";
+      }
+      shell._ookVisible = target;
+    }
+
+    var searchInput = controlsEl.querySelector(".ook-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        state.query = searchInput.value;
+        renderList();
+      });
+    }
+
+    controlsEl.addEventListener("change", function (ev) {
+      var el = ev.target;
+      var facet = el.getAttribute("data-ook-facet");
+      if (facet === "venue") state.venue = el.value;
+      else if (facet === "type") state.entryType = el.value;
+      else if (facet === "sort") state.sort = el.value;
+      else if (facet === "oa") state.oaOnly = el.checked;
+      else return;
+      renderList();
+    });
+
+    controlsEl.addEventListener("click", function (ev) {
+      var yearBtn = ev.target.closest("[data-ook-year]");
+      if (yearBtn) {
+        state.year = yearBtn.getAttribute("data-ook-year") || "";
+        controlsEl.querySelectorAll("[data-ook-year]").forEach(function (b) {
+          b.classList.toggle("is-active", b === yearBtn);
+        });
+        renderList();
+        return;
+      }
+      var tagBtn = ev.target.closest("[data-ook-tag]");
+      if (tagBtn) {
+        var clickedTag = tagBtn.getAttribute("data-ook-tag") || "";
+        state.tag = state.tag === clickedTag ? "" : clickedTag;
+        controlsEl.querySelectorAll("[data-ook-tag]").forEach(function (b) {
+          b.classList.toggle("is-active", b.getAttribute("data-ook-tag") === state.tag);
+        });
+        renderList();
+        return;
+      }
+      var reset = ev.target.closest("[data-ook-reset]");
+      if (reset) {
+        state.query = "";
+        state.year = "";
+        state.venue = "";
+        state.tag = "";
+        state.entryType = "";
+        state.oaOnly = false;
+        selectedKeys.clear();
+        if (searchInput) searchInput.value = "";
+        controlsEl.querySelectorAll("select[data-ook-facet]").forEach(function (s) {
+          if (s.getAttribute("data-ook-facet") !== "sort") s.value = "";
+        });
+        var oaBox = controlsEl.querySelector('[data-ook-facet="oa"]');
+        if (oaBox) oaBox.checked = false;
+        controlsEl.querySelectorAll("[data-ook-year]").forEach(function (b) {
+          b.classList.toggle("is-active", b.getAttribute("data-ook-year") === "");
+        });
+        controlsEl.querySelectorAll("[data-ook-tag]").forEach(function (b) {
+          b.classList.remove("is-active");
+        });
+        renderList();
+        return;
+      }
+      var expBtn = ev.target.closest("[data-ook-export]");
+      if (expBtn) {
+        var mode = expBtn.getAttribute("data-ook-export");
+        var subset = shell._ookVisible || entries;
+        var baseName = (opts.name || opts.token || "ookcite").replace(/[^A-Za-z0-9_-]+/g, "-");
+        if (mode === "bib") {
+          downloadFile(baseName + ".bib", exportSubsetBibtex(subset), "application/x-bibtex;charset=utf-8");
+        } else if (mode === "csl") {
+          downloadFile(baseName + ".csl.json", exportSubsetCsl(subset), "application/json;charset=utf-8");
+        } else if (mode === "copy-bib") {
+          copyToClipboard(exportSubsetBibtex(subset), expBtn, "Copied " + subset.length + "!");
+        }
+      }
+    });
+
+    bodyEl.addEventListener("change", function (ev) {
+      var cb = ev.target.closest("[data-ook-select]");
+      if (!cb) return;
+      var key = cb.getAttribute("data-ook-select");
+      if (cb.checked) selectedKeys.add(key);
+      else selectedKeys.delete(key);
+      renderList();
+    });
+
+    bodyEl.addEventListener("click", function (ev) {
+      var bibBtn = ev.target.closest("[data-ook-copy-bib]");
+      if (bibBtn) {
+        var entry = entryMap[bibBtn.getAttribute("data-ook-copy-bib")];
+        if (entry) copyToClipboard(entryToBibtex(entry), bibBtn, "Copied BibTeX!");
+        return;
+      }
+      var apaBtn = ev.target.closest("[data-ook-copy-apa]");
+      if (apaBtn) {
+        var entry2 = entryMap[apaBtn.getAttribute("data-ook-copy-apa")];
+        if (entry2) copyToClipboard(formatCitation(entry2, "apa"), apaBtn, "Copied APA!");
+      }
+    });
+
+    renderList();
+  }
+
+  function wireInlinePopovers() {
+    var activePop = null;
+    function closePop() {
+      if (activePop && activePop.parentNode) activePop.parentNode.removeChild(activePop);
+      activePop = null;
+    }
+
+    document.addEventListener("mouseover", function (ev) {
+      var link = ev.target.closest(".ook-inline[data-ook-title]");
+      if (!link) return;
+      closePop();
+      var pop = document.createElement("div");
+      pop.className = "ook-popover";
+      var title = link.getAttribute("data-ook-title") || "";
+      var authors = link.getAttribute("data-ook-authors") || "";
+      var venue = link.getAttribute("data-ook-venue") || "";
+      var year = link.getAttribute("data-ook-year") || "";
+      pop.innerHTML =
+        '<div class="ook-popover-title">' + escHtml(title) + "</div>" +
+        '<div class="ook-popover-meta">' + escHtml([authors, venue, year].filter(Boolean).join(" · ")) + "</div>";
+      document.body.appendChild(pop);
+      var rect = link.getBoundingClientRect();
+      var top = rect.bottom + 6;
+      if (top + pop.offsetHeight > window.innerHeight - 10) {
+        top = Math.max(8, rect.top - pop.offsetHeight - 6);
+      }
+      var left = Math.min(Math.max(8, rect.left), window.innerWidth - pop.offsetWidth - 8);
+      pop.style.top = top + "px";
+      pop.style.left = left + "px";
+      activePop = pop;
+    });
+
+    document.addEventListener("mouseout", function (ev) {
+      if (ev.target.closest(".ook-inline[data-ook-title]")) closePop();
+    });
+    window.addEventListener("scroll", closePop, { passive: true });
+  }
+
+  function highlightHashRef() {
+    var hash = window.location.hash;
+    if (!hash || hash.indexOf("#ookcite-ref-") !== 0) return;
+    var el = document.getElementById(hash.slice(1));
+    if (!el) return;
+    el.classList.add("is-highlighted");
+    setTimeout(function () {
+      el.classList.remove("is-highlighted");
+    }, 2400);
+  }
+
+  function bootShell(shell) {
+    if (shell.getAttribute("data-ook-booted") === "1") return;
+    var host = shell.closest("ookcite-collection");
+    if (host && host.shadowRoot) return;
+    shell.setAttribute("data-ook-booted", "1");
+
+    var token = shell.getAttribute("data-ook-token") || "";
+    var apiBase = (shell.getAttribute("data-ook-api") || "https://ookcite-api.turtletech.us").replace(/\/$/, "");
+    var appBase = (shell.getAttribute("data-ook-app") || "https://ookcite.turtletech.us").replace(/\/$/, "");
+    var proxyUrl = shell.getAttribute("data-ook-proxy") || "";
+    var opts = {
+      token: token,
+      name: shell.getAttribute("data-ook-name") || token,
+      appBase: appBase,
+      group: shell.getAttribute("data-ook-group") || "year",
+      showSearch: shell.getAttribute("data-ook-search") !== "false",
+      showFacets: shell.getAttribute("data-ook-facets") !== "false",
+      showBibtex: shell.getAttribute("data-ook-bibtex") !== "false",
+      showAbstract: shell.getAttribute("data-ook-abstract") !== "false",
+    };
+
+    var jsonScript = shell.querySelector('script[type="application/json"][data-ook-data]');
+    if (jsonScript) {
+      try {
+        var parsed = JSON.parse(jsonScript.textContent || "[]");
+        if (Array.isArray(parsed) && parsed.length) {
+          mountRichWidget(shell, parsed, opts);
+          return;
+        }
+      } catch (_err) {
+        // Fall through to live fetch.
+      }
+    }
+
+    if (!token) return;
+    var endpoint = proxyUrl
+      ? proxyUrl + (proxyUrl.indexOf("?") === -1 ? "?" : "&") + "token=" + encodeURIComponent(token)
+      : apiBase + "/api/v1/shared/" + encodeURIComponent(token);
+
+    fetch(endpoint)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .catch(function () {
+        if (!proxyUrl) throw new Error("upstream failed");
+        return fetch(apiBase + "/api/v1/shared/" + encodeURIComponent(token)).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        });
+      })
+      .then(function (data) {
+        var items = data.entries || data.items || [];
+        var limit = parseInt(shell.getAttribute("data-ook-limit") || "0", 10) || 0;
+        if (limit > 0) items = items.slice(0, limit);
+        var titleEl = shell.querySelector(".ook-title");
+        if (titleEl && data.name && !shell.getAttribute("data-ook-custom-title")) {
+          titleEl.textContent = data.name;
+        }
+        var countEl = shell.querySelector(".ook-count");
+        if (countEl) countEl.textContent = String(items.length);
+        opts.name = data.name || opts.name;
+        mountRichWidget(shell, items, opts);
+      })
+      .catch(function () {
+        // Keep static prerendered fallback.
+      });
+  }
+
+  function initAll() {
+    // Global click handler for standalone copy buttons (cards, bib blocks)
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target.closest("[data-ook-copy-text]");
+      if (btn) {
+        ev.preventDefault();
+        copyToClipboard(btn.getAttribute("data-ook-copy-text"), btn, "Copied!");
+      }
+    });
+
+    wireInlinePopovers();
+    window.addEventListener("hashchange", highlightHashRef);
+    highlightHashRef();
+
+    var shells = document.querySelectorAll(".ookcite-shell");
+    Array.prototype.forEach.call(shells, function (shell) {
+      var insideComponent = Boolean(shell.closest("ookcite-collection"));
+      if (insideComponent) {
+        setTimeout(function () {
+          bootShell(shell);
+        }, 700);
+      } else {
+        bootShell(shell);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAll);
+  } else {
+    initAll();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : window);

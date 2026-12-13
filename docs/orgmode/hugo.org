@@ -1,0 +1,19 @@
+#+title: Hugo (hugo-ookcite)
+#+options: toc:nil num:nil
+
+* Overview
+
+=hugo-ookcite= is a native Hugo Module using =resources.GetRemote= to prefetch
+shared collections and =/export.bib= at build time, publishing static =.bib=
+files and hydrating the shared faceted UI.
+
+* Configuration
+
+#+begin_src toml
+[module]
+  [[module.imports]]
+    path = "github.com/TurtleTech-ehf/ookcite-ssg/packages/hugo-ookcite"
+#+end_src
+
+Load assets lazily in your base layout with ={{ partial "ookcite/assets.html" . }}=,
+then use the =ookcite-collection=, =ookcite-bib=, and =ookcite-cite= shortcodes.

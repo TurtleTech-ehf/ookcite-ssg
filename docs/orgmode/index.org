@@ -1,0 +1,46 @@
+#+title: ookcite-ssg
+#+options: toc:nil num:nil title:nil
+
+#+begin_export rst
+===========
+ookcite-ssg
+===========
+
+:Author: `TurtleTech ehf. <https://turtletech.us>`_
+
+#+end_export
+
+Static site generator plugins for [[https://ookcite.turtletech.us/][OokCite]], sharing one zero-dependency
+browser engine (=packages/core=) for faceted filtering, client-side subset
+=.bib= and CSL-JSON export, APA/IEEE/Chicago copy, and inline citation popovers.
+
+* Live Demo
+
+#+begin_export rst
+.. ookcite-collection:: antics
+   :group: year
+   :facets: true
+
+.. ookcite-bib:: antics
+   :collapsed: true
+
+.. ookcite-cite::
+   :cff: ../../packages/sphinx-ookcite/CITATION.cff
+   :collection: antics
+
+#+end_export
+
+* Plugins
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 2
+   :caption: SSG Plugins
+
+   sphinx
+   mkdocs
+   hugo
+   jekyll
+   js-ssg
+   quarto
+#+end_export

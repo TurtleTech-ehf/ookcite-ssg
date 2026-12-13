@@ -1,0 +1,31 @@
+[project]
+name = "mkdocs-ookcite"
+version = "0.1.0"
+description = "MkDocs and Material for MkDocs plugin for SOTA OokCite faceted bibliographies, .bib export, and citation cards."
+readme = "README.md"
+authors = [
+    { name = "Rohit Goswami", email = "rgoswami@ieee.org" }
+]
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["mkdocs", "mkdocs-plugin", "ookcite", "bibliography", "bibtex", "citations"]
+dependencies = ["mkdocs>=1.5"]
+
+[project.entry-points."mkdocs.plugins"]
+ookcite = "mkdocs_ookcite.plugin:OokCitePlugin"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mkdocs_ookcite"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

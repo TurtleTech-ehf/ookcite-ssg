@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+dist/
+build/
+_build/
+public/
+_site/
+site/
+node_modules/
+.venv/
+.ookcite_cache/
+.org-timestamps/
+**/_version.py

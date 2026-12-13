@@ -1,0 +1,76 @@
+[project]
+name = "sphinx-ookcite"
+dynamic = ["version"]
+description = "SOTA Sphinx extension for OokCite: live faceted bibliographies, build-time .bib export/sync, sphinxcontrib-bibtex bridge, inline citations with hover popovers, and CITATION.cff cards."
+readme = "README.md"
+authors = [
+    { name = "Rohit Goswami", email = "rgoswami@ieee.org" }
+]
+requires-python = ">=3.10"
+license = "MIT"
+keywords = [
+    "sphinx",
+    "sphinx-extension",
+    "ookcite",
+    "bibliography",
+    "bibtex",
+    "citations",
+    "citation-cff",
+    "academic",
+    "csl",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Sphinx",
+    "Framework :: Sphinx :: Extension",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Documentation",
+    "Topic :: Documentation :: Sphinx",
+]
+dependencies = ["sphinx>=7"]
+
+[project.scripts]
+sphinx-ookcite = "sphinx_ookcite.cli:main"
+
+[project.urls]
+Homepage = "https://ookcite.turtletech.us/docs/"
+Repository = "https://github.com/TurtleTech-ehf/ookcite-ssg"
+Issues = "https://github.com/TurtleTech-ehf/ookcite-ssg/issues"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.1.0"
+
+[tool.hatch.version.raw-options]
+root = "../.."
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/sphinx_ookcite/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sphinx_ookcite"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov", "ruff>=0.9"]
+docs = ["sphinx>=8", "shibuya", "myst-parser"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 105
+exclude = ["src/sphinx_ookcite/_version.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

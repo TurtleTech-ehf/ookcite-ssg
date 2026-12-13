@@ -1,0 +1,32 @@
+{{- /* Build-time canonical BibTeX export viewer shortcode */ -}}
+{{- $token := .Get "token" | default (.Get 0) -}}
+{{- $title := .Get "title" | default (printf "BibTeX (%s)" $token) -}}
+{{- $collapsed := eq (.Get "collapsed" | default "false") "true" -}}
+{{- $apiBase := .Get "api_base" | default "https://ookcite-api.turtletech.us" -}}
+{{- $appBase := .Get "app_base" | default "https://ookcite.turtletech.us" -}}
+{{- $bibUrl := printf "%s/api/v1/shared/%s/export.bib" $apiBase $token -}}
+{{- $bibText := printf "%% Fetch from %s\n" $bibUrl -}}
+{{- $staticBibHref := $bibUrl -}}
+
+{{- with try (resources.GetRemote $bibUrl (dict "headers" (dict "Accept" "application/x-bibtex, text/plain"))) -}}
+  {{- with .Value -}}
+    {{- $bibText = .Content -}}
+    {{- $published := .Content | resources.FromString (printf "ookcite/%s.bib" $token) -}}
+    {{- $staticBibHref = $published.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
+<div class="ookcite-bib-block">
+  <div class="ook-bib-head">
+    <span class="ook-title">{{ $title }}</span>
+    <div class="ook-actions">
+      <button type="button" class="ook-btn" data-ook-copy-text="{{ $bibText }}">Copy .bib</button>
+      <a class="ook-btn" href="{{ $staticBibHref }}" download="{{ $token }}.bib">Download .bib</a>
+      <a class="ook-btn ook-btn--primary" href="{{ $appBase }}/shared/{{ $token }}" target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>
+    </div>
+  </div>
+  <details class="ook-bib-details"{{ if not $collapsed }} open{{ end }}>
+    <summary>BibTeX source ({{ $token }}.bib)</summary>
+    <pre class="ook-bib-pre"><code>{{ $bibText }}</code></pre>
+  </details>
+</div>

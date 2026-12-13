@@ -1,0 +1,25 @@
+{{- /* How-to-cite card shortcode */ -}}
+{{- $title := .Get "title" | default .Page.Title -}}
+{{- $authors := .Get "authors" | default "" -}}
+{{- $year := .Get "year" | default (.Page.Date.Format "2006") -}}
+{{- $doi := .Get "doi" | default "" -}}
+{{- $url := .Get "url" | default .Page.Permalink -}}
+{{- $heading := .Get "heading" | default "How to cite" -}}
+{{- $key := .Get "key" | default (printf "ref%s" $year) -}}
+{{- $appBase := .Get "app_base" | default "https://ookcite.turtletech.us" -}}
+{{- $bib := printf "@misc{%s,\n  title = {{%s}},\n  author = {%s},\n  year = {%s},\n  doi = {%s},\n  url = {%s},\n}" $key $title $authors $year $doi $url -}}
+
+<aside class="ookcite-card">
+  <div class="ook-card-head">
+    <span class="ook-card-title">{{ $heading }}</span>
+    <div class="ook-badges">
+      <button type="button" class="ook-badge" data-ook-copy-text="{{ $bib }}">Copy BibTeX</button>
+      {{- with $doi }}
+      <a class="ook-badge" href="https://doi.org/{{ . }}" target="_blank" rel="noopener noreferrer">DOI</a>
+      <a class="ook-badge ook-badge--ook" href="{{ $appBase }}/app?q={{ . }}" target="_blank" rel="noopener noreferrer">Open in OokCite</a>
+      {{- end }}
+    </div>
+  </div>
+  <p class="ook-card-citation">{{ with $authors }}{{ . }} {{ end }}({{ $year }}). {{ $title }}.{{ with $doi }} doi:{{ . }}{{ end }}</p>
+  <details class="ook-card-bib"><summary>BibTeX</summary><pre><code>{{ $bib }}</code></pre></details>
+</aside>

@@ -1,0 +1,4 @@
+/source/*.rst
+/source/**/*.rst
+/_build/
+/.org-timestamps/
