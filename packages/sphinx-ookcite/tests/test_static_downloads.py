@@ -47,9 +47,9 @@ def test_replace_stale_widget_assets(tmp_path: Path) -> None:
     assets = out / "_static"
     assets.mkdir(parents=True)
     names = ("ookcite-ssg.css", "ookcite-ssg.js")
-    for name in (*names, "custom.css"):
+    for name in (*names, "site-local.css"):
         (assets / name).write_bytes(b"old")
     _build(src, out, tmp_path / "tree")
     for name in names:
         assert (assets / name).read_bytes() == (STATIC_DIR / name).read_bytes()
-    assert (assets / "custom.css").read_bytes() == b"old"
+    assert (assets / "site-local.css").read_bytes() == b"old"
