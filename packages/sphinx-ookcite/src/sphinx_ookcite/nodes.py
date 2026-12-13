@@ -440,7 +440,6 @@ def visit_bib_html(self: Any, node: OokCiteBibNode) -> None:
     alias = node["alias"]
     title = node["title"]
     app_base = node["app_base"].rstrip("/")
-    api_base = node["api_base"].rstrip("/")
     collapsed = node.get("collapsed", False)
     count = node.get("entry_count", 0)
     download_href = _bib_uri(self.builder, alias or token)
