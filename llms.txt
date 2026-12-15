@@ -1,0 +1,3 @@
+# ookcite-ssg
+
+> Static site generator bibliography & citation processor backed by OokCite (`https://ookcite.turtletech.us`).

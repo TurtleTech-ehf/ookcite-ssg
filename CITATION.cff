@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "ookcite-ssg: Static Site Bibliography Processor for OokCite"
+message: "If you use ookcite-ssg, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Goswami
+    given-names: Rohit
+    affiliation: "TurtleTech ehf"
+repository-code: "https://github.com/TurtleTech-ehf/ookcite-ssg"
+url: "https://ookcite.turtletech.us"

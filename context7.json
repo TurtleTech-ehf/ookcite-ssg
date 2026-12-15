@@ -1,0 +1,7 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "ookcite-ssg",
+  "description": "Static site generator bibliography and citation processor powered by OokCite.",
+  "folders": ["src", "docs"],
+  "excludeFolders": [".git", "target", "node_modules"]
+}
