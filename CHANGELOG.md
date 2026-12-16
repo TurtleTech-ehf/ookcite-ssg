@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/) and Conventio
 
 ## [Unreleased]
 
+### Documentation
+
+- Add context7.json, llms.txt, and CITATION.cff for citation and tool discovery
+
 ### Chores
 
 - Adopt TurtleTech developer standards (`ttech-dev-standards`)
