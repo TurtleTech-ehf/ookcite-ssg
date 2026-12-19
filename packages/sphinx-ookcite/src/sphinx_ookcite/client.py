@@ -10,6 +10,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
 DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
@@ -338,9 +339,7 @@ def parse_shared_payload(
         year = _parse_int_year(_pick("year", "published_year", "publication_year"))
         if year is None:
             year = _parse_int_year(_pick("date")) or _parse_int_year(_pick("issued"))
-        venue = str(
-            _pick("venue", "journal", "container_title", "booktitle", "publisher") or ""
-        ).strip()
+        venue = str(_pick("venue", "journal", "container_title", "booktitle", "publisher") or "").strip()
         doi = str(_pick("doi") or "").strip()
         doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
         url = str(_pick("url") or "").strip()
@@ -383,6 +382,30 @@ def parse_shared_payload(
     )
 
 
+def _origin_of(url: str) -> tuple[str, str | None, int | None]:
+    parts = urlsplit(url.strip())
+    return (parts.scheme, parts.hostname, parts.port)
+
+
+class _SameOriginRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow redirects only when they stay on the URL's own origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        if _origin_of(newurl) != _origin_of(req.full_url):
+            raise urllib.error.URLError(f"redirect left configured origin: {newurl}")
+        if _origin_of(newurl)[0] not in {"http", "https"}:
+            raise urllib.error.URLError(f"redirect scheme refused: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _urlopen(req: urllib.request.Request, timeout: float):
+    scheme, host, _port = _origin_of(req.full_url)
+    if scheme not in {"http", "https"} or not host:
+        raise urllib.error.URLError(f"refusing non-http fetch: {req.full_url}")
+    opener = urllib.request.build_opener(_SameOriginRedirect)
+    return opener.open(req, timeout=timeout)
+
+
 def _fetch_text(url: str, *, accept: str, timeout_s: float) -> str:
     req = urllib.request.Request(
         url,
@@ -391,7 +414,10 @@ def _fetch_text(url: str, *, accept: str, timeout_s: float) -> str:
             "User-Agent": "sphinx-ookcite/0.1 (+https://ookcite.turtletech.us)",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    with _urlopen(req, timeout_s) as resp:
+        final = resp.geturl()
+        if _origin_of(final) != _origin_of(url):
+            raise urllib.error.URLError(f"redirect left configured origin: {final}")
         return resp.read().decode("utf-8")
 
 
