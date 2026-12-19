@@ -56,27 +56,79 @@
     return surname + year + word;
   }
 
-  function entryToBibtex(entry) {
-    if (entry.bibtex && String(entry.bibtex).trim()) {
-      return String(entry.bibtex).trim();
+  // Stored BibTeX is attacker-controlled and is never copied through.
+  // Field text drops TeX breaks (\ { } % and newlines) so a value cannot
+  // close the entry or comment out the rest of the line.
+  var BIB_TYPES = {
+    article: 1,
+    book: 1,
+    booklet: 1,
+    conference: 1,
+    inbook: 1,
+    incollection: 1,
+    inproceedings: 1,
+    manual: 1,
+    mastersthesis: 1,
+    misc: 1,
+    phdthesis: 1,
+    proceedings: 1,
+    software: 1,
+    techreport: 1,
+    unpublished: 1,
+  };
+
+  function bibAtom(value) {
+    return String(value == null ? "" : value)
+      .replace(/[\r\n\u2028\u2029]+/g, " ")
+      .replace(/[\\{}%]/g, "");
+  }
+
+  function bibKey(value) {
+    return String(value || "").replace(/[^A-Za-z0-9_:-]/g, "") || "ref";
+  }
+
+  function bibType(value) {
+    var etype = String(value || "").trim().toLowerCase();
+    return BIB_TYPES[etype] ? etype : "misc";
+  }
+
+  function safeHttpUrl(value) {
+    var s = String(value || "").trim();
+    if (!/^https?:\/\//i.test(s)) return "";
+    try {
+      var u = new URL(s);
+      if ((u.protocol !== "http:" && u.protocol !== "https:") || !u.hostname) return "";
+      return u.href;
+    } catch (_err) {
+      return "";
     }
-    var etype = String(entry.entry_type || entry.type || "article").toLowerCase();
-    var key = makeCiteKey(entry);
-    var authors = Array.isArray(entry.authors) ? entry.authors : [];
-    var venue = entry.venue || entry.journal || "";
+  }
+
+  function entryToBibtex(entry) {
+    var etype = bibType(entry.entry_type || entry.type || "article");
+    var key = bibKey(makeCiteKey(entry));
+    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(bibAtom).filter(Boolean);
+    var venue = bibAtom(entry.venue || entry.journal || "");
     var lines = ["@" + etype + "{" + key + ","];
-    if (entry.title) lines.push("  title = {{" + entry.title + "}},");
+    var title = bibAtom(entry.title);
+    if (title) lines.push("  title = {{" + title + "}},");
     if (authors.length) lines.push("  author = {" + authors.join(" and ") + "},");
     if (venue) {
       var field = etype === "inproceedings" || etype === "incollection" ? "booktitle" : "journal";
       lines.push("  " + field + " = {" + venue + "},");
     }
-    if (entry.year) lines.push("  year = {" + entry.year + "},");
-    if (entry.volume) lines.push("  volume = {" + entry.volume + "},");
-    if (entry.issue || entry.number) lines.push("  number = {" + (entry.issue || entry.number) + "},");
-    if (entry.pages) lines.push("  pages = {" + entry.pages + "},");
-    if (entry.doi) lines.push("  doi = {" + entry.doi + "},");
-    if (entry.url) lines.push("  url = {" + entry.url + "},");
+    var year = bibAtom(entry.year);
+    if (year) lines.push("  year = {" + year + "},");
+    var volume = bibAtom(entry.volume);
+    if (volume) lines.push("  volume = {" + volume + "},");
+    var number = bibAtom(entry.issue || entry.number);
+    if (number) lines.push("  number = {" + number + "},");
+    var pages = bibAtom(entry.pages);
+    if (pages) lines.push("  pages = {" + pages + "},");
+    var doi = bibAtom(entry.doi);
+    if (doi) lines.push("  doi = {" + doi + "},");
+    var url = bibAtom(entry.url);
+    if (url) lines.push("  url = {" + url + "},");
     lines.push("}");
     return lines.join("\n");
   }
@@ -191,6 +243,8 @@
     filterAndSortEntries: filterAndSortEntries,
     exportSubsetBibtex: exportSubsetBibtex,
     exportSubsetCsl: exportSubsetCsl,
+    safeHttpUrl: safeHttpUrl,
+    renderEntryCard: renderEntryCard,
   };
 
   root.OokCiteSSG = api;
@@ -254,7 +308,8 @@
     var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
     var venue = entry.venue || entry.journal || "";
     var doi = String(entry.doi || "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-    var href = doi ? "https://doi.org/" + doi : (entry.url || entry.oa_pdf_url || "");
+    var doiHref = doi ? safeHttpUrl("https://doi.org/" + doi.trim()) : "";
+    var href = doiHref || safeHttpUrl(entry.url) || safeHttpUrl(entry.oa_pdf_url);
     var titleHtml = href
       ? '<a class="ook-entry-title" href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escHtml(entry.title || "Untitled") + "</a>"
       : '<span class="ook-entry-title">' + escHtml(entry.title || "Untitled") + "</span>";
@@ -269,12 +324,13 @@
     }
 
     var badges = [];
-    if (doi) {
-      badges.push('<a class="ook-badge" href="https://doi.org/' + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">DOI: ' + escHtml(doi) + '</a>');
+    if (doiHref) {
+      badges.push('<a class="ook-badge" href="' + escHtml(doiHref) + '" target="_blank" rel="noopener noreferrer">DOI: ' + escHtml(doi) + '</a>');
       badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
     }
-    if (entry.oa_pdf_url) {
-      badges.push('<a class="ook-badge ook-badge--oa" href="' + escHtml(entry.oa_pdf_url) + '" target="_blank" rel="noopener noreferrer">OA PDF</a>');
+    var oaHref = safeHttpUrl(entry.oa_pdf_url);
+    if (oaHref) {
+      badges.push('<a class="ook-badge ook-badge--oa" href="' + escHtml(oaHref) + '" target="_blank" rel="noopener noreferrer">OA PDF</a>');
     }
     if (opts.showBibtex) {
       badges.push('<button type="button" class="ook-badge" data-ook-copy-bib="' + escHtml(key) + '">Copy BibTeX</button>');

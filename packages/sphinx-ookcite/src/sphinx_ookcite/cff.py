@@ -65,28 +65,76 @@ class CitationMeta:
         return obj
 
     def to_bibtex(self) -> str:
-        if self.bibtex.strip():
-            return self.bibtex.strip()
-        key = self.cite_key.strip() or _default_key(self.authors, self.year, self.title)
-        etype = self.entry_type or "misc"
+        # Never emit ``bibtex`` verbatim: that field is a second channel for
+        # ``@preamble`` / ``\\write18`` that the visible card does not show.
+        etype = _bib_type(self.entry_type)
+        key = _bib_key(self.cite_key) or _bib_key(
+            _default_key(self.authors, self.year, self.title)
+        )
+        key = key or "ref"
         lines = [f"@{etype}{{{key},"]
-        if self.title:
-            lines.append(f"  title = {{{{{self.title}}}}},")
-        if self.authors:
-            lines.append(f"  author = {{{' and '.join(self.authors)}}},")
-        if self.venue:
+        title = _bib_atom(self.title)
+        if title:
+            lines.append(f"  title = {{{{{title}}}}},")
+        authors = [atom for atom in (_bib_atom(author) for author in self.authors) if atom]
+        if authors:
+            lines.append(f"  author = {{{' and '.join(authors)}}},")
+        venue = _bib_atom(self.venue)
+        if venue:
             field = "journal" if etype == "article" else "booktitle"
-            lines.append(f"  {field} = {{{self.venue}}},")
-        if self.version:
-            lines.append(f"  version = {{{self.version}}},")
+            lines.append(f"  {field} = {{{venue}}},")
+        version = _bib_atom(self.version)
+        if version:
+            lines.append(f"  version = {{{version}}},")
         if self.year is not None:
-            lines.append(f"  year = {{{self.year}}},")
-        if self.doi:
-            lines.append(f"  doi = {{{self.doi}}},")
-        if self.url:
-            lines.append(f"  url = {{{self.url}}},")
+            year = _bib_atom(self.year)
+            if year:
+                lines.append(f"  year = {{{year}}},")
+        doi = _bib_atom(self.doi)
+        if doi:
+            lines.append(f"  doi = {{{doi}}},")
+        url = _bib_atom(self.url)
+        if url:
+            lines.append(f"  url = {{{url}}},")
         lines.append("}")
         return "\n".join(lines)
+
+
+_BIB_TYPES = frozenset(
+    {
+        "article",
+        "book",
+        "booklet",
+        "conference",
+        "inbook",
+        "incollection",
+        "inproceedings",
+        "manual",
+        "mastersthesis",
+        "misc",
+        "phdthesis",
+        "proceedings",
+        "software",
+        "techreport",
+        "unpublished",
+    }
+)
+
+
+def _bib_atom(value: object) -> str:
+    """Drop characters that close a BibTeX value or start a TeX comment."""
+    text = "" if value is None else str(value)
+    text = re.sub(r"[\r\n\u2028\u2029]+", " ", text)
+    return re.sub(r"[\\{}%]", "", text).strip()
+
+
+def _bib_key(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_:-]", "", value)
+
+
+def _bib_type(value: str) -> str:
+    etype = value.strip().lower()
+    return etype if etype in _BIB_TYPES else "misc"
 
 
 def _default_key(authors: tuple[str, ...], year: int | None, title: str) -> str:
