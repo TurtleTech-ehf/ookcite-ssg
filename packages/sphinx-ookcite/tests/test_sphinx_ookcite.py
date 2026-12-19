@@ -277,6 +277,9 @@ def test_bib_latex_has_no_commandchars_and_neutralizes_verbatim_end() -> None:
     node["bibtex"] = (
         "author = {Goswami, {\\'e}},\n"
         "\\end{sphinxVerbatim}\n"
+        "prefix \\end {sphinxVerbatim} tail\n"
+        "\\end{ sphinxVerbatim }\n"
+        "\\end\t{sphinxVerbatim}\n"
         "\\immediate\\write18{id}\n"
         "\\input{/proc/self/environ}\n"
     )
@@ -287,9 +290,12 @@ def test_bib_latex_has_no_commandchars_and_neutralizes_verbatim_end() -> None:
     inner = body.split("\\begin{sphinxVerbatim}\n", 1)[1]
     inner = inner.rsplit("\n\\end{sphinxVerbatim}\n", 1)[0]
     assert "\\end{sphinxVerbatim}" not in inner
-    assert "\\end {sphinxVerbatim}" in inner
+    assert "\\end {sphinxVerbatim}" not in inner
+    assert "\\end\t{sphinxVerbatim}" not in inner
+    assert inner.count("\\textbackslash end") == 4
     assert "\\immediate\\write18{id}" in inner
     assert "\\input{/proc/self/environ}" in inner
+    assert "\\'e" in inner
 
 
 def test_latex_url_sinks_pass_through_encode() -> None:
@@ -398,12 +404,21 @@ def test_iframe_src_escapes_api_base() -> None:
 def test_lock_base_rejects_metadata_and_foreign_hosts() -> None:
     pinned = "https://ookcite-api.turtletech.us"
     assert _lock_base("https://ookcite-api.turtletech.us/latest/meta-data/", pinned) == pinned
+    assert (
+        _lock_base("https://evil.test\\@ookcite-api.turtletech.us/latest/meta-data/", pinned)
+        == pinned
+    )
+    assert _lock_base("https://user:pw@ookcite-api.turtletech.us/secret", pinned) == pinned
     for evil in (
         "http://169.254.169.254/latest/meta-data/",
         "https://169.254.169.254/latest/meta-data/",
+        "https://127.0.0.1/",
+        "https://2130706433/",
         "https://evil.example/api",
         "file:///etc/passwd",
+        "javascript:alert(1)",
         "https://user:pass@ookcite-api.turtletech.us.evil.test/",
+        "https://ookcite-api.turtletech.us.evil.test/api",
     ):
         with pytest.raises(ValueError, match="configured https origin"):
             _lock_base(evil, pinned)
@@ -454,6 +469,14 @@ def test_cff_path_stays_inside_source_root(tmp_path: Path) -> None:
     link.symlink_to(outside)
     with pytest.raises(FileNotFoundError):
         resolve_citation_cff("escape.cff", docs, root)
+    outside_dir = tmp_path / "outside-dir"
+    outside_dir.mkdir()
+    (outside_dir / "secret.cff").write_text("title: SECRET\n", encoding="utf-8")
+    (docs / "out").symlink_to(outside_dir)
+    with pytest.raises(FileNotFoundError):
+        resolve_citation_cff("out/secret.cff", docs, root)
+    with pytest.raises(ValueError):
+        resolve_citation_cff("foo\x00/../../secret.cff", docs, root)
 
 
 def test_sphinx_build_rejects_off_origin_base_and_cff_escape(tmp_path: Path) -> None:
