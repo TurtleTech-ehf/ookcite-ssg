@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -54,6 +55,44 @@ def _resolve_accent(config: Any, explicit: str | None) -> str:
         if accent_name in SHIBUYA_ACCENT_MAP:
             return SHIBUYA_ACCENT_MAP[accent_name]
     return ""
+
+
+def _lock_base(override: str, configured: str) -> str:
+    """Keep a per-directive base only when it is the configured https origin."""
+    chosen = urlsplit(override.strip())
+    pinned = urlsplit(configured.strip())
+    same_origin = (chosen.scheme, chosen.hostname, chosen.port) == (
+        pinned.scheme,
+        pinned.hostname,
+        pinned.port,
+    )
+    if chosen.scheme != "https" or not chosen.hostname or not same_origin:
+        raise ValueError("api-base/app-base must match the configured https origin")
+    host = chosen.hostname
+    if ":" in host:
+        host = f"[{host}]"
+    if chosen.port:
+        return f"https://{host}:{chosen.port}"
+    return f"https://{host}"
+
+
+def _directive_base(options: dict[str, Any], key: str, configured: str) -> str:
+    if key in options:
+        return _lock_base(str(options[key]), str(configured))
+    return str(configured).strip().rstrip("/")
+
+
+def resolve_citation_cff(cff_rel: str, doc_dir: Path, src_dir: Path) -> Path:
+    """Resolve ``CITATION.cff`` only when the file stays inside the source root."""
+    root = src_dir.resolve()
+    rel = Path(cff_rel)
+    if rel.is_absolute():
+        raise ValueError("cff path must be relative")
+    for base in (doc_dir, root):
+        cand = (base / rel).resolve()
+        if cand.is_relative_to(root) and cand.is_file():
+            return cand
+    raise FileNotFoundError(cff_rel)
 
 
 def _resolve_paths(env: Any, cfg: Any) -> tuple[Path | None, Path | None]:
@@ -160,8 +199,11 @@ class OokCiteCollectionDirective(SphinxDirective):
             return [self.state.document.reporter.error(str(exc), line=self.lineno)]
 
         mode = self.options.get("mode", cfg.ookcite_default_mode)
-        api_base = self.options.get("api-base", cfg.ookcite_api_base)
-        app_base = self.options.get("app-base", cfg.ookcite_app_base)
+        try:
+            api_base = _directive_base(self.options, "api-base", cfg.ookcite_api_base)
+            app_base = _directive_base(self.options, "app-base", cfg.ookcite_app_base)
+        except ValueError as exc:
+            return [self.state.document.reporter.error(str(exc), line=self.lineno)]
         prerender = self.options.get("prerender", cfg.ookcite_prerender)
         if mode in {"static", "rich"}:
             prerender = True
@@ -237,8 +279,11 @@ class OokCiteBibDirective(SphinxDirective):
         except ValueError as exc:
             return [self.state.document.reporter.error(str(exc), line=self.lineno)]
 
-        api_base = self.options.get("api-base", cfg.ookcite_api_base)
-        app_base = self.options.get("app-base", cfg.ookcite_app_base)
+        try:
+            api_base = _directive_base(self.options, "api-base", cfg.ookcite_api_base)
+            app_base = _directive_base(self.options, "app-base", cfg.ookcite_app_base)
+        except ValueError as exc:
+            return [self.state.document.reporter.error(str(exc), line=self.lineno)]
         try:
             collection = _load_or_fetch(
                 self.env, cfg, alias, token, api_base=api_base, lineno=self.lineno
@@ -333,12 +378,11 @@ class OokCiteCardDirective(SphinxDirective):
             cff_rel = self.options["cff"].strip()
             src_dir = Path(self.env.srcdir)
             doc_dir = Path(self.env.doc2path(self.env.docname)).parent
-            candidates = [
-                Path(cff_rel) if Path(cff_rel).is_absolute() else doc_dir / cff_rel,
-                src_dir / cff_rel,
-            ]
-            cff_path = next((p.resolve() for p in candidates if p.is_file()), None)
-            if cff_path is None:
+            try:
+                cff_path = resolve_citation_cff(cff_rel, doc_dir, src_dir)
+            except ValueError as exc:
+                return [self.state.document.reporter.error(str(exc), line=self.lineno)]
+            except FileNotFoundError:
                 msg = f"sphinx-ookcite: CITATION.cff not found at {cff_rel!r}"
                 return [self.state.document.reporter.error(msg, line=self.lineno)]
             self.env.note_dependency(str(cff_path))
@@ -350,11 +394,7 @@ class OokCiteCardDirective(SphinxDirective):
         authors = tuple(a.strip() for a in raw_authors.split(";") if a.strip()) or (
             meta.authors if meta else ()
         )
-        title = (
-            self.options.get("title")
-            or arg_title
-            or (meta.title if meta else cfg.project)
-        )
+        title = self.options.get("title") or arg_title or (meta.title if meta else cfg.project)
         year = self.options.get("year") or (meta.year if meta else None)
         venue = self.options.get("venue") or (meta.venue if meta else "")
         version = self.options.get("version") or (meta.version if meta else "")
@@ -381,9 +421,7 @@ class OokCiteCardDirective(SphinxDirective):
         collection_token = ""
         if "collection" in self.options:
             try:
-                _, collection_token = resolve_token(
-                    self.options["collection"], cfg.ookcite_collections
-                )
+                _, collection_token = resolve_token(self.options["collection"], cfg.ookcite_collections)
             except ValueError as exc:
                 return [self.state.document.reporter.error(str(exc), line=self.lineno)]
 
@@ -391,8 +429,12 @@ class OokCiteCardDirective(SphinxDirective):
         node["meta"] = final_meta
         node["heading"] = self.options.get("heading", "How to cite")
         node["collection_token"] = collection_token
+        try:
+            app_base = _directive_base(self.options, "app-base", cfg.ookcite_app_base)
+        except ValueError as exc:
+            return [self.state.document.reporter.error(str(exc), line=self.lineno)]
         node["jsonld"] = self.options.get("jsonld", cfg.ookcite_emit_jsonld)
-        node["app_base"] = self.options.get("app-base", cfg.ookcite_app_base)
+        node["app_base"] = app_base
         node["classes"] = list(self.options.get("class", []))
 
         _mark_doc_used(self.env)
