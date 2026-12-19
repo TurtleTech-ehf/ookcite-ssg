@@ -2,16 +2,39 @@
 
 from __future__ import annotations
 
+import io
 import json
 import urllib.error
+import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from docutils import nodes
 from sphinx.application import Sphinx
 
 from sphinx_ookcite.cff import load_citation_cff
-from sphinx_ookcite.client import parse_shared_payload, resolve_token, validate_token
+from sphinx_ookcite.client import (
+    CollectionEntry,
+    _SameOriginRedirect,
+    _urlopen,
+    parse_shared_payload,
+    resolve_token,
+    validate_token,
+)
+from sphinx_ookcite.directives import _lock_base, resolve_citation_cff
+from sphinx_ookcite.nodes import (
+    OokCiteBibNode,
+    OokCiteCollectionNode,
+    OokCiteInlineNode,
+    _http_url,
+    _render_entry_html,
+    _render_rich_shell,
+    visit_bib_latex,
+    visit_collection_html,
+    visit_collection_latex,
+    visit_inline_latex,
+)
 
 SAMPLE_COLLECTION = {
     "name": "FemtoLab Sample",
@@ -229,6 +252,256 @@ def test_latex_and_text_builders_and_offline_graceful_fallback(tmp_path: Path) -
         "Offline\n=======\n\n.. ookcite-collection:: UnknownTok99\n",
         encoding="utf-8",
     )
-    with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+    with patch("sphinx_ookcite.client._urlopen", side_effect=urllib.error.URLError("offline")):
         _build(src2, tmp_path / "out2", tmp_path / "dt2", builder="html")
     assert "UnknownTok99" in (tmp_path / "out2" / "index.html").read_text(encoding="utf-8")
+
+
+class _Encoded:
+    def __init__(self) -> None:
+        self.body: list[str] = []
+        self.encoded: list[str] = []
+
+    def encode(self, text: str) -> str:
+        self.encoded.append(text)
+        return f"SAFE:{len(self.encoded)}"
+
+
+def _visit(fn, visitor, node) -> None:
+    with pytest.raises(nodes.SkipNode):
+        fn(visitor, node)
+
+
+def test_bib_latex_has_no_commandchars_and_neutralizes_verbatim_end() -> None:
+    node = OokCiteBibNode()
+    node["bibtex"] = (
+        "author = {Goswami, {\\'e}},\n"
+        "\\end{sphinxVerbatim}\n"
+        "\\immediate\\write18{id}\n"
+        "\\input{/proc/self/environ}\n"
+    )
+    visitor = _Encoded()
+    _visit(visit_bib_latex, visitor, node)
+    body = "".join(visitor.body)
+    assert "commandchars" not in body
+    inner = body.split("\\begin{sphinxVerbatim}\n", 1)[1]
+    inner = inner.rsplit("\n\\end{sphinxVerbatim}\n", 1)[0]
+    assert "\\end{sphinxVerbatim}" not in inner
+    assert "\\end {sphinxVerbatim}" in inner
+    assert "\\immediate\\write18{id}" in inner
+    assert "\\input{/proc/self/environ}" in inner
+
+
+def test_latex_url_sinks_pass_through_encode() -> None:
+    inline = OokCiteInlineNode()
+    inline["href"] = "https://evil.example/a}b\\input{secret}"
+    inline["label"] = "Lab}el"
+    inline["cite_key"] = ""
+    visitor = _Encoded()
+    _visit(visit_inline_latex, visitor, inline)
+    assert "".join(visitor.body) == "\\sphinxhref{SAFE:1}{SAFE:2}"
+    assert visitor.encoded[0] == inline["href"]
+    assert "\\input" not in "".join(visitor.body)
+
+    col = OokCiteCollectionNode()
+    col["collection"] = None
+    col["filtered_entries"] = ()
+    col["app_base"] = "https://ookcite.turtletech.us}\\write18{id}"
+    col["token"] = "Tok123456"
+    col["title"] = "Refs"
+    col["limit"] = 0
+    visitor = _Encoded()
+    _visit(visit_collection_latex, visitor, col)
+    tex = "".join(visitor.body)
+    assert "\\write18" not in tex
+    assert "SAFE:" in tex
+    assert col["app_base"] in visitor.encoded
+    assert col["token"] in visitor.encoded
+
+
+def test_http_urls_reject_script_and_control_schemes() -> None:
+    assert _http_url(" https://example.org/a.pdf ") == "https://example.org/a.pdf"
+    assert _http_url("javascript:alert(1)") == ""
+    assert _http_url("data:text/html,<script>alert(1)</script>") == ""
+    assert _http_url("https://example.org/a\nb") == ""
+    entry = CollectionEntry(
+        title='Say "hi"',
+        doi="10.1000/xyz",
+        url="javascript:alert(1)",
+        oa_pdf_url="data:text/html,owned",
+    )
+    html = _render_entry_html(
+        entry,
+        show_bibtex=False,
+        show_abstract=False,
+        app_base='https://ookcite.turtletech.us/"><img src=x onerror=alert(1)>',
+    )
+    assert "javascript:" not in html
+    assert "data:text/html" not in html
+    assert "<img" not in html
+    assert "&quot;" in html
+    shell = _render_rich_shell(
+        [],
+        token="Tok123456",
+        alias="femto",
+        title="T",
+        description="",
+        app_base='https://ookcite.turtletech.us/"><img src=x>',
+        api_base="https://ookcite-api.turtletech.us",
+        static_bib_href="",
+        group="none",
+        search=False,
+        facets=False,
+        bibtex=False,
+        abstract=False,
+        export=False,
+        compact=False,
+        hide_header=False,
+        limit=0,
+    )
+    assert "<img" not in shell
+    assert 'href="https://ookcite.turtletech.us/&quot;&gt;&lt;img' in shell
+
+
+def test_iframe_src_escapes_api_base() -> None:
+    node = OokCiteCollectionNode()
+    node["token"] = "Tok123456"
+    node["alias"] = "femto"
+    node["mode"] = "iframe"
+    node["api_base"] = 'https://ookcite-api.turtletech.us/"><iframe src=https://evil.test>'
+    node["app_base"] = "https://ookcite.turtletech.us"
+    node["theme"] = "auto"
+    node["group"] = "year"
+    node["search"] = True
+    node["bibtex"] = True
+    node["abstract"] = True
+    node["export"] = True
+    node["compact"] = False
+    node["hide_header"] = False
+    node["limit"] = 0
+    node["accent"] = ""
+    node["title"] = "T"
+    node["height"] = 480
+    node["classes"] = []
+
+    class _Body:
+        def __init__(self) -> None:
+            self.body: list[str] = []
+
+    visitor = _Body()
+    _visit(visit_collection_html, visitor, node)
+    html = "".join(visitor.body)
+    assert "<iframe src=https://evil.test>" not in html
+    assert 'src="https://ookcite-api.turtletech.us/&quot;&gt;' in html
+
+
+def test_lock_base_rejects_metadata_and_foreign_hosts() -> None:
+    pinned = "https://ookcite-api.turtletech.us"
+    assert _lock_base("https://ookcite-api.turtletech.us/latest/meta-data/", pinned) == pinned
+    for evil in (
+        "http://169.254.169.254/latest/meta-data/",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://evil.example/api",
+        "file:///etc/passwd",
+        "https://user:pass@ookcite-api.turtletech.us.evil.test/",
+    ):
+        with pytest.raises(ValueError, match="configured https origin"):
+            _lock_base(evil, pinned)
+
+
+def test_redirect_handler_stays_on_origin_and_file_urls_are_refused() -> None:
+    handler = _SameOriginRedirect()
+    req = urllib.request.Request("https://ookcite-api.turtletech.us/api/v1/shared/Tok123456")
+    with pytest.raises(urllib.error.URLError):
+        handler.redirect_request(
+            req,
+            None,
+            302,
+            "Found",
+            {},
+            "http://169.254.169.254/latest/meta-data/",
+        )
+    stayed = handler.redirect_request(
+        req,
+        None,
+        302,
+        "Found",
+        {},
+        "https://ookcite-api.turtletech.us/api/v1/shared/Tok123456/",
+    )
+    assert stayed.full_url.startswith("https://ookcite-api.turtletech.us/")
+    with pytest.raises(urllib.error.URLError):
+        _urlopen(urllib.request.Request("file:///etc/passwd"), 1.0)
+
+
+def test_cff_path_stays_inside_source_root(tmp_path: Path) -> None:
+    root = tmp_path / "src"
+    docs = root / "docs"
+    docs.mkdir(parents=True)
+    (root / "CITATION.cff").write_text("title: Demo\n", encoding="utf-8")
+    (docs / "CITATION.cff").write_text("title: Nested\n", encoding="utf-8")
+    outside = tmp_path / "secret.cff"
+    outside.write_text("title: SECRET\n", encoding="utf-8")
+    assert resolve_citation_cff("CITATION.cff", docs, root) == (docs / "CITATION.cff").resolve()
+    assert resolve_citation_cff("../CITATION.cff", docs, root) == (root / "CITATION.cff").resolve()
+    with pytest.raises(ValueError, match="relative"):
+        resolve_citation_cff(str(outside), docs, root)
+    with pytest.raises(ValueError, match="relative"):
+        resolve_citation_cff("/etc/passwd", docs, root)
+    with pytest.raises(FileNotFoundError):
+        resolve_citation_cff("../../secret.cff", docs, root)
+    link = docs / "escape.cff"
+    link.symlink_to(outside)
+    with pytest.raises(FileNotFoundError):
+        resolve_citation_cff("escape.cff", docs, root)
+
+
+def test_sphinx_build_rejects_off_origin_base_and_cff_escape(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    outside = tmp_path / "secret.cff"
+    outside.write_text(
+        'cff-version: 1.2.0\ntitle: "SECRET-CFF-TITLE"\n'
+        "authors:\n  - family-names: Leak\n    given-names: Path\n",
+        encoding="utf-8",
+    )
+    (src / "conf.py").write_text(
+        'project = "Demo"\n'
+        'extensions = ["sphinx_ookcite"]\n'
+        "ookcite_offline = True\n"
+        "ookcite_strict = False\n",
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text(
+        "Demo\n====\n\n"
+        ".. ookcite-collection:: SampleTok123\n"
+        "   :api-base: http://169.254.169.254/latest/meta-data/\n"
+        '   :app-base: https://x.example/\\"><img src=x onerror=alert(1)>\n\n'
+        ".. ookcite-cite::\n"
+        "   :cff: /etc/passwd\n\n"
+        ".. ookcite-cite::\n"
+        f"   :cff: {outside}\n\n"
+        ".. ookcite-cite::\n"
+        "   :cff: ../secret.cff\n",
+        encoding="utf-8",
+    )
+    warning = io.StringIO()
+    app = Sphinx(
+        srcdir=str(src),
+        confdir=str(src),
+        outdir=str(tmp_path / "out"),
+        doctreedir=str(tmp_path / "doctree"),
+        buildername="html",
+        status=None,
+        warning=warning,
+    )
+    app.build()
+    html = (tmp_path / "out" / "index.html").read_text(encoding="utf-8")
+    notes = warning.getvalue() + html
+    assert "169.254.169.254" not in html or "configured https origin" in notes
+    assert 'src="http://169.254.169.254' not in html
+    assert "<img src=x" not in html
+    assert "SECRET-CFF-TITLE" not in html
+    assert "root:x:" not in html
+    assert "configured https origin" in notes
+    assert "cff path must be relative" in notes

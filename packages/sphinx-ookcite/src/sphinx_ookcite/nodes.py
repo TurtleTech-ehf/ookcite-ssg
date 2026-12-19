@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 from typing import Any
+from urllib.parse import urlsplit
 
 from docutils import nodes
 from sphinx.util.osutil import relative_uri
@@ -60,6 +61,19 @@ def _esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
+def _http_url(url: str) -> str:
+    """Allow only http(s) URLs with a host and no embedded ASCII controls."""
+    raw = url.strip()
+    if not raw:
+        return ""
+    parts = urlsplit(raw)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        return ""
+    if any(c in raw for c in "\r\n\t\x00"):
+        return ""
+    return raw
+
+
 def _bool_attr(val: bool) -> str:
     return "true" if val else "false"
 
@@ -79,9 +93,10 @@ def _render_entry_html(
 ) -> str:
     key = entry.resolved_key
     title_html = _esc(entry.title)
-    target_url = (
-        f"https://doi.org/{entry.doi}" if entry.doi else (entry.url or entry.oa_pdf_url or "")
-    )
+    if entry.doi:
+        target_url = f"https://doi.org/{entry.doi}"
+    else:
+        target_url = _http_url(entry.url or entry.oa_pdf_url or "")
     if target_url:
         title_block = (
             f'<a class="ook-entry-title" href="{_esc(target_url)}" '
@@ -105,14 +120,15 @@ def _render_entry_html(
             f'<a class="ook-badge" href="https://doi.org/{_esc(entry.doi)}" '
             f'target="_blank" rel="noopener noreferrer">DOI: {_esc(entry.doi)}</a>'
         )
-        ook_lookup = f"{app_base.rstrip('/')}/app?q={_esc(entry.doi)}"
+        ook_lookup = f"{_esc(app_base.rstrip('/'))}/app?q={_esc(entry.doi)}"
         badges.append(
             f'<a class="ook-badge ook-badge--ook" href="{ook_lookup}" '
             f'target="_blank" rel="noopener noreferrer">OokCite</a>'
         )
-    if entry.oa_pdf_url:
+    oa_pdf = _http_url(entry.oa_pdf_url)
+    if oa_pdf:
         badges.append(
-            f'<a class="ook-badge ook-badge--oa" href="{_esc(entry.oa_pdf_url)}" '
+            f'<a class="ook-badge ook-badge--oa" href="{_esc(oa_pdf)}" '
             f'target="_blank" rel="noopener noreferrer">OA PDF</a>'
         )
     if show_bibtex:
@@ -169,7 +185,9 @@ def _render_rich_shell(
     limit: int,
     backlinks_map: dict[str, list[str]] | None = None,
 ) -> str:
-    shared_url = f"{app_base.rstrip('/')}/shared/{_esc(token)}" if token else app_base.rstrip("/")
+    shared_url = (
+        f"{_esc(app_base.rstrip('/'))}/shared/{_esc(token)}" if token else _esc(app_base.rstrip("/"))
+    )
     export_url = (
         static_bib_href
         if static_bib_href
@@ -274,7 +292,7 @@ def _render_rich_shell(
         f'<div class="ook-body">{body_html}</div>'
         f"{json_payload}"
         '<div class="ook-footer">'
-        '<span>Select entries or filter to export a custom <code>.bib</code> / CSL-JSON subset.</span>'
+        "<span>Select entries or filter to export a custom <code>.bib</code> / CSL-JSON subset.</span>"
         f'<span>Powered by <a href="{_esc(app_base.rstrip("/"))}/" target="_blank" '
         'rel="noopener noreferrer">OokCite</a></span></div>'
         "</div>"
@@ -314,7 +332,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
             params.append(f"limit={node['limit']}")
         if node["accent"]:
             params.append(f"accent={_esc(node['accent'])}")
-        src = f"{api_base}/api/v1/shared/{_esc(token)}/embed?{'&amp;'.join(params)}"
+        src = f"{_esc(api_base)}/api/v1/shared/{_esc(token)}/embed?{'&amp;'.join(params)}"
         self.body.append(
             f'<iframe class="ook-iframe" src="{src}" title="{_esc(title)}" '
             f'loading="lazy" width="100%" height="{node["height"]}" '
@@ -356,7 +374,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
             hide_header=node["hide_header"],
             limit=node["limit"],
         )
-        self.body.append(f'<ookcite-collection {" ".join(attrs)}>{shell_html}</ookcite-collection>')
+        self.body.append(f"<ookcite-collection {' '.join(attrs)}>{shell_html}</ookcite-collection>")
     else:
         # "rich" (default SOTA faceted UI) or "static"
         self.body.append(
@@ -419,7 +437,7 @@ def visit_collection_latex(self: Any, node: OokCiteCollectionNode) -> None:
     token = node["token"]
     title = node["title"] or (collection.name if collection else f"OokCite Collection {token}")
     self.body.append(f"\n\\textbf{{{self.encode(title)}}} ")
-    self.body.append(f"(\\sphinxurl{{{app_base}/shared/{token}}})\n")
+    self.body.append(f"(\\sphinxurl{{{self.encode(app_base)}/shared/{self.encode(token)}}})\n")
     if entries:
         if node["limit"] > 0:
             entries = entries[: node["limit"]]
@@ -472,7 +490,10 @@ def visit_bib_text(self: Any, node: OokCiteBibNode) -> None:
 
 
 def visit_bib_latex(self: Any, node: OokCiteBibNode) -> None:
-    self.body.append(f"\n\\begin{{sphinxVerbatim}}[commandchars=\\\\\\{{\\}}]\n{node['bibtex']}\n\\end{{sphinxVerbatim}}\n")
+    # No commandchars: BibTeX backslashes stay literal. Break the verbatim
+    # terminator so a remote ``\end{sphinxVerbatim}`` cannot escape the block.
+    bib = node["bibtex"].replace("\\end{sphinxVerbatim}", "\\end {sphinxVerbatim}")
+    self.body.append("\n\\begin{sphinxVerbatim}\n" + bib + "\n\\end{sphinxVerbatim}\n")
     raise nodes.SkipNode
 
 
@@ -555,9 +576,9 @@ def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
             f'href="{_esc(app_base)}/app?q={_esc(meta.doi)}" '
             f'target="_blank" rel="noopener noreferrer">Open in OokCite</a>'
         )
-    elif meta.url:
+    elif safe_url := _http_url(meta.url):
         actions.append(
-            f'<a class="ook-badge" href="{_esc(meta.url)}" '
+            f'<a class="ook-badge" href="{_esc(safe_url)}" '
             f'target="_blank" rel="noopener noreferrer">Repository</a>'
         )
     if collection_token:
@@ -571,8 +592,7 @@ def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
     jsonld_html = ""
     if node.get("jsonld"):
         jsonld_html = (
-            '<script type="application/ld+json">'
-            f"{_safe_json_script(meta.to_jsonld())}</script>"
+            f'<script type="application/ld+json">{_safe_json_script(meta.to_jsonld())}</script>'
         )
     self.body.append(
         f'<aside class="{_esc(wrap_cls)}">'
@@ -581,7 +601,7 @@ def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
         f"{msg_html}"
         f'<p class="ook-card-citation">{_esc(meta.formatted_citation())}</p>'
         f'<details class="ook-card-bib"><summary>BibTeX</summary>'
-        f'<pre><code>{_esc(bibtex)}</code></pre></details>'
+        f"<pre><code>{_esc(bibtex)}</code></pre></details>"
         f"{jsonld_html}</aside>\n"
     )
     raise nodes.SkipNode
@@ -634,5 +654,5 @@ def visit_inline_latex(self: Any, node: OokCiteInlineNode) -> None:
     if node.get("cite_key") and node["href"].startswith("#"):
         self.body.append(f"\\cite{{{self.encode(node['cite_key'])}}}")
     else:
-        self.body.append(f"\\sphinxhref{{{node['href']}}}{{{self.encode(node['label'])}}}")
+        self.body.append(f"\\sphinxhref{{{self.encode(node['href'])}}}{{{self.encode(node['label'])}}}")
     raise nodes.SkipNode
