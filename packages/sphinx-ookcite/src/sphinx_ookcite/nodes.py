@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -489,10 +490,22 @@ def visit_bib_text(self: Any, node: OokCiteBibNode) -> None:
     raise nodes.SkipNode
 
 
+# fancyvrb ends sphinxVerbatim on the tokens of \end{sphinxVerbatim}. A space
+# after \end is ignored when commandchars make backslash an escape, so the
+# terminator has to stop being that control sequence.
+_VERBATIM_END = re.compile(r"\\[ \t]*end[ \t]*\{[ \t]*sphinxVerbatim[ \t]*\}")
+
+
+def neutralize_sphinx_verbatim(bib: str) -> str:
+    """Break Sphinx verbatim terminators without turning on commandchars."""
+    return _VERBATIM_END.sub(lambda match: "\\textbackslash " + match.group(0)[1:], bib)
+
+
 def visit_bib_latex(self: Any, node: OokCiteBibNode) -> None:
-    # No commandchars: BibTeX backslashes stay literal. Break the verbatim
-    # terminator so a remote ``\end{sphinxVerbatim}`` cannot escape the block.
-    bib = node["bibtex"].replace("\\end{sphinxVerbatim}", "\\end {sphinxVerbatim}")
+    # No commandchars: BibTeX backslashes stay literal. The terminator is
+    # rewritten so neither the catcode-12 scanner nor commandchars can close
+    # the environment early.
+    bib = neutralize_sphinx_verbatim(node["bibtex"])
     self.body.append("\n\\begin{sphinxVerbatim}\n" + bib + "\n\\end{sphinxVerbatim}\n")
     raise nodes.SkipNode
 
