@@ -8,13 +8,14 @@
 {{- $bibText := printf "%% Fetch from %s\n" $bibUrl -}}
 {{- $staticBibHref := $bibUrl -}}
 
-{{- with try (resources.GetRemote $bibUrl (dict "headers" (dict "Accept" "application/x-bibtex, text/plain"))) -}}
-  {{- with .Value -}}
-    {{- $bibText = .Content -}}
-    {{- $published := .Content | resources.FromString (printf "ookcite/%s.bib" $token) -}}
-    {{- $staticBibHref = $published.RelPermalink -}}
-  {{- end -}}
+{{- with partialCached "ookcite/fetch.html" (dict "url" $bibUrl "accept" "application/x-bibtex, text/plain") $bibUrl -}}
+  {{- $bibText = . -}}
+  {{- $published := . | resources.FromString (printf "ookcite/%s.bib" $token) -}}
+  {{- $staticBibHref = $published.RelPermalink -}}
 {{- end -}}
+
+{{- /* Exports separate the parts of some fields with control characters. */ -}}
+{{- $bibText = replaceRE `[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]` " " $bibText -}}
 
 <div class="ookcite-bib-block">
   <div class="ook-bib-head">

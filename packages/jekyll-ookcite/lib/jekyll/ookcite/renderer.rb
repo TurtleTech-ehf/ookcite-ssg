@@ -9,7 +9,16 @@ module Jekyll
       module_function
 
       def esc(val)
-        CGI.escapeHTML(val.to_s)
+        # The result goes through Markdown, where a blank line ends an HTML block.
+        # Exports separate the parts of some fields with control characters.
+        text = val.to_s.gsub(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/, " ")
+        CGI.escapeHTML(text).gsub("\r", "&#13;").gsub("\n", "&#10;")
+      end
+
+      # Without a "<" the text can neither end the script element nor, with
+      # "<!--<script>", hide the rest of the page in it.
+      def script_json(data)
+        JSON.generate(data).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
       end
 
       def parse_args(markup)
@@ -26,31 +35,7 @@ module Jekyll
       end
 
       def normalize_entries(payload)
-        return [] unless payload.is_a?(Hash)
-
-        raw = payload["entries"] || payload["items"] || []
-        raw.filter_map do |it|
-          next unless it.is_a?(Hash)
-
-          authors = Array(it["authors"]).map do |a|
-            a.is_a?(Hash) ? (a["name"] || [a["given"], a["family"]].compact.join(" ")) : a.to_s
-          end.reject(&:empty?)
-          doi = it["doi"].to_s.strip.sub(%r{\Ahttps?://(?:dx\.)?doi\.org/}i, "")
-          {
-            "cite_key" => it["cite_key"] || it["key"] || "",
-            "title" => it["title"] || "Untitled",
-            "authors" => authors,
-            "year" => it["year"] || it["published_year"],
-            "venue" => it["venue"] || it["journal"] || "",
-            "doi" => doi,
-            "url" => it["url"] || "",
-            "oa_pdf_url" => it["oa_pdf_url"] || it["pdf_url"] || "",
-            "abstract" => it["abstract"] || "",
-            "bibtex" => it["bibtex"] || "",
-            "entry_type" => (it["entry_type"] || "article").to_s.downcase,
-            "tags" => Array(it["tags"]).map(&:to_s),
-          }
-        end
+        Records.normalize_all(payload)
       end
 
       def render_collection(token, payload, opts: {}, api_base: DEFAULT_API_BASE, app_base: DEFAULT_APP_BASE, bib_href: nil)
@@ -62,10 +47,12 @@ module Jekyll
         group = opts["group"] || "year"
         facets = opts.fetch("facets", "true") != "false"
         search = opts.fetch("search", "true") != "false"
-        shared_url = "#{app_base.chomp('/')}/shared/#{esc(token)}"
-        export_url = bib_href || "#{api_base.chomp('/')}/api/v1/shared/#{esc(token)}/export.bib"
+        shared_url = esc("#{app_base.chomp('/')}/shared/#{token}")
+        export_url = bib_href || "#{api_base.chomp('/')}/api/v1/shared/#{token}/export.bib"
 
-        list_html = if entries.empty?
+        list_html = if entries.empty? && payload
+                      '<div class="ook-empty">No references.</div>'
+                    elsif entries.empty?
                       %(<div class="ook-empty">Loading references from <a href="#{shared_url}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>)
                     else
                       items = entries.map do |e|
@@ -74,16 +61,18 @@ module Jekyll
                       %(<ul class="ook-list">#{items}</ul>)
                     end
 
-        json_tag = entries.empty? ? "" : %(<script type="application/json" data-ook-data="1">#{JSON.generate(entries).gsub('</', '<\\/')}</script>)
+        json_tag = payload.nil? ? "" : %(<script type="application/json" data-ook-data="1">#{script_json(entries)}</script>)
 
+        count_html = entries.empty? ? "" : %(<span class="ook-count">#{entries.length}</span>)
+        desc_html = desc.empty? ? "" : %(<p class="ook-desc">#{esc(desc)}</p>)
+
+        # No line may be blank here: Markdown would end the HTML block at it.
         <<~HTML
           <div class="ookcite-widget ookcite-widget--rich">
-            <div class="ookcite-shell" data-ook-token="#{esc(token)}" data-ook-name="#{esc(title)}" data-ook-custom-title="#{esc(title)}" data-ook-api="#{esc(api_base.chomp('/'))}" data-ook-app="#{esc(app_base.chomp('/'))}" data-ook-group="#{esc(group)}" data-ook-search="#{search}" data-ook-facets="#{facets}" data-ook-limit="#{limit}">
+            <div class="ookcite-shell" data-ook-token="#{esc(token)}" data-ook-name="#{esc(title)}" data-ook-custom-title="#{esc(opts['title'])}" data-ook-api="#{esc(api_base.chomp('/'))}" data-ook-app="#{esc(app_base.chomp('/'))}" data-ook-group="#{esc(group)}" data-ook-search="#{search}" data-ook-facets="#{facets}" data-ook-limit="#{limit}">
               <div class="ook-header">
                 <div class="ook-heading-wrap">
-                  <span class="ook-title">#{esc(title)}</span>
-                  #{entries.empty? ? '' : %(<span class="ook-count">#{entries.length}</span>)}
-                  #{desc.empty? ? '' : %(<p class="ook-desc">#{esc(desc)}</p>)}
+                  <span class="ook-title">#{esc(title)}</span>#{count_html}#{desc_html}
                 </div>
                 <div class="ook-actions">
                   <a class="ook-btn" href="#{esc(export_url)}" download="#{esc(token)}.bib">Export .bib</a>
@@ -91,19 +80,18 @@ module Jekyll
                 </div>
               </div>
               <div class="ook-controls"></div>
-              <div class="ook-body">#{list_html}</div>
-              #{json_tag}
+              <div class="ook-body">#{list_html}</div>#{json_tag}
               <div class="ook-footer"><span>Filter or select entries to export .bib / CSL-JSON</span><span>Powered by <a href="#{esc(app_base.chomp('/'))}/" target="_blank" rel="noopener">OokCite</a></span></div>
             </div>
           </div>
         HTML
       end
 
-      def render_bib(token, bib_text, opts: {}, app_base: DEFAULT_APP_BASE, bib_href: nil)
+      def render_bib(token, bib_text, opts: {}, api_base: DEFAULT_API_BASE, app_base: DEFAULT_APP_BASE, bib_href: nil)
         title = opts["title"] || "BibTeX (#{token})"
         open_attr = opts["collapsed"] == "true" ? "" : " open"
-        shared_url = "#{app_base.chomp('/')}/shared/#{esc(token)}"
-        export_url = bib_href || "#{DEFAULT_API_BASE}/api/v1/shared/#{esc(token)}/export.bib"
+        shared_url = esc("#{app_base.chomp('/')}/shared/#{token}")
+        export_url = bib_href || "#{api_base.chomp('/')}/api/v1/shared/#{token}/export.bib"
         <<~HTML
           <div class="ookcite-bib-block">
             <div class="ook-bib-head">

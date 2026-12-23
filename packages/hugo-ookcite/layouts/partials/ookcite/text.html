@@ -1,0 +1,8 @@
+{{- /* Read a scalar API value as trimmed text. */ -}}
+{{- $out := "" -}}
+{{- if and (ne . nil) (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+  {{- if not (in (slice "true" "false") (printf "%v" .)) -}}
+    {{- $out = printf "%v" . | strings.TrimSpace -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

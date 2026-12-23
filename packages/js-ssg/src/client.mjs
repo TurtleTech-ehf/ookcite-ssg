@@ -33,10 +33,19 @@ export function parseKvBlock(text) {
   return opts;
 }
 
+function parsePayload(text) {
+  try {
+    const payload = JSON.parse(text);
+    return payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchCollectionBundle(token, options = {}) {
   const tok = validateToken(token);
   const apiBase = (options.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
-  const cacheDir = options.cacheDir || ".ookcite_cache";
+  const cacheDir = options.cacheDir ?? ".ookcite_cache";
   const cacheTtlMs = (options.cacheTtl ?? 3600) * 1000;
   const offline = Boolean(options.offline);
 
@@ -44,49 +53,38 @@ export async function fetchCollectionBundle(token, options = {}) {
   const bibPath = cacheDir ? path.join(cacheDir, `${tok}.bib`) : null;
   if (cacheDir) fs.mkdirSync(cacheDir, { recursive: true });
 
-  const readFresh = (p, parseJson) => {
-    if (!p || !fs.existsSync(p)) return null;
-    const age = Date.now() - fs.statSync(p).mtimeMs;
-    if (offline || cacheTtlMs < 0 || age <= cacheTtlMs) {
-      const txt = fs.readFileSync(p, "utf8");
-      return parseJson ? JSON.parse(txt) : txt;
+  // The fresh copy, else the API, else the old copy.
+  const load = async (cached, url, accept, parse) => {
+    const readCached = () => (cached && fs.existsSync(cached) ? parse(fs.readFileSync(cached, "utf8")) : null);
+    if (cached && fs.existsSync(cached)) {
+      const age = Date.now() - fs.statSync(cached).mtimeMs;
+      const value = offline || cacheTtlMs < 0 || age <= cacheTtlMs ? readCached() : null;
+      if (value) return value;
     }
-    return null;
+    if (offline) return null;
+    try {
+      const res = await fetch(url, { headers: { Accept: accept, "User-Agent": "@ookcite/ssg/0.1" } });
+      const text = res.ok ? await res.text() : "";
+      const value = parse(text);
+      if (value) {
+        if (cached) fs.writeFileSync(cached, text, "utf8");
+        return value;
+      }
+    } catch {
+      // The old copy is all there is.
+    }
+    return readCached();
   };
 
-  let payload = readFresh(jsonPath, true);
-  if (!payload && !offline) {
-    try {
-      const res = await fetch(`${apiBase}/api/v1/shared/${tok}`, {
-        headers: { Accept: "application/json", "User-Agent": "@ookcite/ssg/0.1" },
-      });
-      if (res.ok) {
-        payload = await res.json();
-        if (jsonPath) fs.writeFileSync(jsonPath, JSON.stringify(payload, null, 2), "utf8");
-      }
-    } catch {
-      if (jsonPath && fs.existsSync(jsonPath)) {
-        payload = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-      }
-    }
+  const url = `${apiBase}/api/v1/shared/${tok}`;
+  const payload = await load(jsonPath, url, "application/json", parsePayload);
+  // Some gateways answer with an HTML page and status 200.
+  const bib = await load(bibPath, `${url}/export.bib`, "application/x-bibtex, text/plain", (text) =>
+    /^\s*[^\s<]/.test(text) ? text : null
+  );
+  if (!payload) {
+    console.warn(`OokCite: collection ${tok} could not be loaded; the page will load it in the browser`);
   }
 
-  let bib = readFresh(bibPath, false) || "";
-  if (!bib && !offline) {
-    try {
-      const res = await fetch(`${apiBase}/api/v1/shared/${tok}/export.bib`, {
-        headers: { Accept: "application/x-bibtex, text/plain", "User-Agent": "@ookcite/ssg/0.1" },
-      });
-      if (res.ok) {
-        bib = await res.text();
-        if (bibPath && bib.trim()) fs.writeFileSync(bibPath, bib, "utf8");
-      }
-    } catch {
-      if (bibPath && fs.existsSync(bibPath)) {
-        bib = fs.readFileSync(bibPath, "utf8");
-      }
-    }
-  }
-
-  return { token: tok, payload, bib };
+  return { token: tok, payload, bib: bib || "" };
 }

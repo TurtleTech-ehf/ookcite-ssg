@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -42,6 +43,14 @@ def _parse_bool(argument: str | None) -> bool:
 
 def _choice(allowed: tuple[str, ...]) -> Any:
     return lambda arg: directives.choice(arg, allowed)
+
+
+def _accent(argument: str) -> str:
+    """A CSS colour. Nothing that could add another declaration passes."""
+    value = directives.unchanged_required(argument).strip()
+    if not re.fullmatch(r"[\w#%.,/() -]+", value):
+        raise ValueError(f"Expected a CSS colour, got {argument!r}")
+    return value
 
 
 def _resolve_accent(config: Any, explicit: str | None) -> str:
@@ -182,7 +191,7 @@ class OokCiteCollectionDirective(SphinxDirective):
         "year": directives.unchanged,
         "tag": directives.unchanged,
         "oa-only": _parse_bool,
-        "accent": directives.unchanged_required,
+        "accent": _accent,
         "title": directives.unchanged,
         "height": directives.positive_int,
         "prerender": _parse_bool,
@@ -205,7 +214,7 @@ class OokCiteCollectionDirective(SphinxDirective):
         except ValueError as exc:
             return [self.state.document.reporter.error(str(exc), line=self.lineno)]
         prerender = self.options.get("prerender", cfg.ookcite_prerender)
-        if mode in {"static", "rich"}:
+        if mode == "static":
             prerender = True
 
         collection: SharedCollection | None = None
@@ -338,6 +347,11 @@ class OokCiteBibliographyDirective(SphinxDirective):
         node["api_base"] = cfg.ookcite_api_base
         node["entries"] = ()
         node["backlinks"] = {}
+        bibliographies: dict[str, bool] = getattr(self.env, "ookcite_bibliographies", {})
+        bibliographies[self.env.docname] = node["include_all"] or bibliographies.get(
+            self.env.docname, False
+        )
+        self.env.ookcite_bibliographies = bibliographies
 
         _mark_doc_used(self.env)
         return [node]
@@ -383,10 +397,13 @@ class OokCiteCardDirective(SphinxDirective):
             except ValueError as exc:
                 return [self.state.document.reporter.error(str(exc), line=self.lineno)]
             except FileNotFoundError:
-                msg = f"sphinx-ookcite: CITATION.cff not found at {cff_rel!r}"
+                msg = f"sphinx-ookcite: no CITATION.cff at {cff_rel!r} inside the source directory"
                 return [self.state.document.reporter.error(msg, line=self.lineno)]
             self.env.note_dependency(str(cff_path))
-            meta = load_citation_cff(cff_path)
+            try:
+                meta = load_citation_cff(cff_path)
+            except ValueError as exc:
+                return [self.state.document.reporter.error(str(exc), line=self.lineno)]
 
         explicit_bibtex = "\n".join(self.content).strip() if self.content else ""
         arg_title = self.arguments[0].strip() if self.arguments else ""
@@ -416,6 +433,7 @@ class OokCiteCardDirective(SphinxDirective):
             cite_key=cite_key,
             bibtex=explicit_bibtex,
             message=message,
+            names=meta.names if meta and authors == meta.authors else (),
         )
 
         collection_token = ""

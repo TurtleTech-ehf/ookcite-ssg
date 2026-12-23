@@ -1,0 +1,1600 @@
+{
+ "id": "b2bc0a1a-5cbf-42c3-87f6-e0e08edb5fbf",
+ "name": "femtolab",
+ "created_at": "2026-10-03T09:07:39.738423052+00:00",
+ "updated_at": "2026-12-23T01:52:25.765782142+00:00",
+ "default_style": "optica",
+ "entries": [
+  {
+   "id": "aliDemonstrationSolutespecificSynergism2023",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "aliDemonstrationSolutespecificSynergism2023",
+    "entry_type": "Article",
+    "title": "Demonstration of Solute-specific Synergism in Binary Solvents",
+    "authors": [
+     {
+      "family": "Ali",
+      "given": "Habib"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2023
+    },
+    "journal": "Journal of Fluorescence",
+    "volume": "33",
+    "issue": "4",
+    "pages": "1325–1335",
+    "doi": "10.1007/s10895-022-03141-8",
+    "issn": "1573-4994",
+    "citation_key": "aliDemonstrationSolutespecificSynergism2023",
+    "citation_key_text": ""
+   },
+   "render": {
+    "key": "aliDemonstrationSolutespecificSynergism2023",
+    "citation_key": "aliDemonstrationSolutespecificSynergism2023",
+    "intext_html": "(Ali &amp; Goswami, 2023)",
+    "intext_plain": "(Ali & Goswami, 2023)",
+    "bib_html": "<div class=\"csl-entry\">Ali, H., &amp; Goswami, D. (2023). Demonstration of Solute-specific Synergism in Binary Solvents. <i>Journal of Fluorescence</i>, <i>33</i>(4), 1325–1335. https://doi.org/<a href=\"https://doi.org/10.1007/s10895-022-03141-8\" rel=\"noopener noreferrer\">10.1007/s10895-022-03141-8</a></div>",
+    "bib_plain": "Ali, H., & Goswami, D. (2023). Demonstration of Solute-specific Synergism in Binary Solvents. Journal of Fluorescence, 33(4), 1325–1335. https://doi.org/10.1007/s10895-022-03141-8"
+   },
+   "sort_order": 0,
+   "review_status": "clean"
+  },
+  {
+   "id": "anilkumarElectronTransferSpectroscopy2022",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "anilkumarElectronTransferSpectroscopy2022",
+    "entry_type": "Article",
+    "title": "Electron Transfer, Spectroscopy and Theory: General Discussion",
+    "authors": [
+     {
+      "family": "Anilkumar",
+      "given": "Anjali"
+     },
+     {
+      "family": "Ash",
+      "given": "Philip"
+     },
+     {
+      "family": "Chakravarty",
+      "given": "Akhil R."
+     },
+     {
+      "family": "Comba",
+      "given": "Peter"
+     },
+     {
+      "family": "DeBeer",
+      "given": "Serena"
+     },
+     {
+      "family": "Dey",
+      "given": "Abhishek"
+     },
+     {
+      "family": "Draksharapu",
+      "given": "Apparao"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     },
+     {
+      "family": "Itoh",
+      "given": "Shinobu"
+     },
+     {
+      "family": "Karlin",
+      "given": "Kenneth"
+     },
+     {
+      "family": "Lakshmi",
+      "given": "K. V."
+     },
+     {
+      "family": "Mazumdar",
+      "given": "Shyamalava"
+     },
+     {
+      "family": "Pantazis",
+      "given": "Dimitrios"
+     },
+     {
+      "family": "Parker",
+      "given": "David"
+     },
+     {
+      "family": "Que",
+      "given": "Lawrence"
+     },
+     {
+      "family": "Rajaraman",
+      "given": "Gopalan"
+     },
+     {
+      "family": "Rath",
+      "given": "Sankar Prasad"
+     },
+     {
+      "family": "Sastri",
+      "given": "Chivukula"
+     },
+     {
+      "family": "Sen Gupta",
+      "given": "Sayam"
+     },
+     {
+      "family": "Solomon",
+      "given": "Edward I."
+     }
+    ],
+    "date": {
+     "year": 2022
+    },
+    "journal": "Faraday Discussions",
+    "volume": "234",
+    "pages": "245–263",
+    "publisher": "Royal Society of Chemistry",
+    "doi": "10.1039/D2FD90013K",
+    "citation_key": "anilkumarElectronTransferSpectroscopy2022",
+    "citation_key_text": "",
+    "user_fields": [
+     "authors"
+    ]
+   },
+   "render": {
+    "key": "anilkumarElectronTransferSpectroscopy2022",
+    "citation_key": "anilkumarElectronTransferSpectroscopy2022",
+    "intext_html": "(Anilkumar et al., 2022)",
+    "intext_plain": "(Anilkumar et al., 2022)",
+    "bib_html": "<div class=\"csl-entry\">Anilkumar, A., Ash, P., Chakravarty, A. R., Comba, P., DeBeer, S., Dey, A., Draksharapu, A., Goswami, D., Itoh, S., Karlin, K., Lakshmi, K. V., Mazumdar, S., Pantazis, D., Parker, D., Que, L., Rajaraman, G., Rath, S. P., Sastri, C., Sen Gupta, S., &amp; Solomon, E. I. (2022). Electron Transfer, Spectroscopy and Theory: General Discussion. <i>Faraday Discussions</i>, <i>234</i>, 245–263. https://doi.org/<a href=\"https://doi.org/10.1039/D2FD90013K\" rel=\"noopener noreferrer\">10.1039/D2FD90013K</a></div>",
+    "bib_plain": "Anilkumar, A., Ash, P., Chakravarty, A. R., Comba, P., DeBeer, S., Dey, A., Draksharapu, A., Goswami, D., Itoh, S., Karlin, K., Lakshmi, K. V., Mazumdar, S., Pantazis, D., Parker, D., Que, L., Rajaraman, G., Rath, S. P., Sastri, C., Sen Gupta, S., & Solomon, E. I. (2022). Electron Transfer, Spectroscopy and Theory: General Discussion. Faraday Discussions, 234, 245–263. https://doi.org/10.1039/D2FD90013K"
+   },
+   "sort_order": 2,
+   "review_status": "clean"
+  },
+  {
+   "id": "bandyopadhyayComparativeStudyRealtime2020",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "bandyopadhyayComparativeStudyRealtime2020",
+    "entry_type": {
+     "Other": "Misc"
+    },
+    "title": "Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Pulsed Lasers",
+    "authors": [
+     {
+      "family": "Bandyopadhyay",
+      "given": "Soumendra Nath"
+     },
+     {
+      "family": "Gaur",
+      "given": "Tushar"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2020,
+     "month": 2
+    },
+    "issue": "arXiv:2002.00227",
+    "publisher": "arXiv",
+    "doi": "10.48550/arXiv.2002.00227",
+    "citation_key": "bandyopadhyayComparativeStudyRealtime2020",
+    "citation_key_text": "",
+    "user_fields": [
+     "issue",
+     "publisher",
+     "doi",
+     "entry_type"
+    ]
+   },
+   "render": {
+    "key": "bandyopadhyayComparativeStudyRealtime2020",
+    "citation_key": "bandyopadhyayComparativeStudyRealtime2020",
+    "intext_html": "(Bandyopadhyay et al., 2020)",
+    "intext_plain": "(Bandyopadhyay et al., 2020)",
+    "bib_html": "<div class=\"csl-entry\">Bandyopadhyay, S. N., Gaur, T., &amp; Goswami, D. (2020, February). <i>Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Pulsed Lasers</i> (Issue arXiv:2002.00227). arXiv. https://doi.org/<a href=\"https://doi.org/10.48550/arXiv.2002.00227\" rel=\"noopener noreferrer\">10.48550/arXiv.2002.00227</a></div>",
+    "bib_plain": "Bandyopadhyay, S. N., Gaur, T., & Goswami, D. (2020, February). Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Pulsed Lasers (Issue arXiv:2002.00227). arXiv. https://doi.org/10.48550/arXiv.2002.00227"
+   },
+   "sort_order": 4,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "bandyopadhyayComparativeStudyRealtime2021",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "bandyopadhyayComparativeStudyRealtime2021",
+    "entry_type": "Article",
+    "title": "Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Femtosecond Pulsed Lasers",
+    "authors": [
+     {
+      "family": "Bandyopadhyay",
+      "given": "Soumendra Nath"
+     },
+     {
+      "family": "Gaur",
+      "given": "Tushar"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2021
+    },
+    "journal": "Optics & Laser Technology",
+    "volume": "136",
+    "pages": "106770",
+    "doi": "10.1016/j.optlastec.2020.106770",
+    "url": "https://arxiv.org/pdf/2002.00227.pdf",
+    "issn": "0030-3992",
+    "citation_key": "bandyopadhyayComparativeStudyRealtime2021",
+    "citation_key_text": "",
+    "user_fields": [
+     "url"
+    ]
+   },
+   "render": {
+    "key": "bandyopadhyayComparativeStudyRealtime2021",
+    "citation_key": "bandyopadhyayComparativeStudyRealtime2021",
+    "intext_html": "(Bandyopadhyay et al., 2021)",
+    "intext_plain": "(Bandyopadhyay et al., 2021)",
+    "bib_html": "<div class=\"csl-entry\">Bandyopadhyay, S. N., Gaur, T., &amp; Goswami, D. (2021). Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Femtosecond Pulsed Lasers. <i>Optics &amp; Laser Technology</i>, <i>136</i>, 106770. https://doi.org/<a href=\"https://doi.org/10.1016/j.optlastec.2020.106770\" rel=\"noopener noreferrer\">10.1016/j.optlastec.2020.106770</a></div>",
+    "bib_plain": "Bandyopadhyay, S. N., Gaur, T., & Goswami, D. (2021). Comparative Study of the Real-Time Optical Trapping in the Rayleigh Regime for Continuous and Femtosecond Pulsed Lasers. Optics & Laser Technology, 136, 106770. https://doi.org/10.1016/j.optlastec.2020.106770"
+   },
+   "sort_order": 5,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "bhattacharyyaDecodingCoherentInformation2010",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "bhattacharyyaDecodingCoherentInformation2010",
+    "entry_type": "Article",
+    "title": "Decoding Coherent Information in Femtosecond Shaped Laser Pulses",
+    "authors": [
+     {
+      "family": "Bhattacharyya",
+      "given": "Indrajit"
+     },
+     {
+      "family": "Dutta",
+      "given": "Aveek"
+     },
+     {
+      "family": "Ashtekar",
+      "given": "Sumit"
+     },
+     {
+      "family": "Maurya",
+      "given": "Sandeep Kumar"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2010
+    },
+    "journal": "CURRENT SCIENCE",
+    "volume": "99",
+    "issue": "4",
+    "pages": "476–484",
+    "citation_key": "bhattacharyyaDecodingCoherentInformation2010",
+    "citation_key_text": "",
+    "user_fields": [
+     "pages"
+    ]
+   },
+   "render": {
+    "key": "bhattacharyyaDecodingCoherentInformation2010",
+    "citation_key": "bhattacharyyaDecodingCoherentInformation2010",
+    "intext_html": "(Bhattacharyya et al., 2010a)",
+    "intext_plain": "(Bhattacharyya et al., 2010a)",
+    "bib_html": "<div class=\"csl-entry\">Bhattacharyya, I., Dutta, A., Ashtekar, S., Maurya, S. K., &amp; Goswami, D. (2010a). Decoding Coherent Information in Femtosecond Shaped Laser Pulses. <i>CURRENT SCIENCE</i>, <i>99</i>(4), 476–484.</div>",
+    "bib_plain": "Bhattacharyya, I., Dutta, A., Ashtekar, S., Maurya, S. K., & Goswami, D. (2010a). Decoding Coherent Information in Femtosecond Shaped Laser Pulses. CURRENT SCIENCE, 99(4), 476–484."
+   },
+   "sort_order": 7,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "missing_identifier",
+    "manual_only",
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "bhattacharyyaThermalLensSpectroscopyBinary2010",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "bhattacharyyaThermalLensSpectroscopyBinary2010",
+    "entry_type": "InProceedings",
+    "title": "Thermal-Lens Spectroscopy in Binary Liquids Mixtures",
+    "authors": [
+     {
+      "family": "Bhattacharyya",
+      "given": "Indrajit"
+     },
+     {
+      "family": "Kumar",
+      "given": "Pardeep"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2010
+    },
+    "pages": "FWX1",
+    "publisher": "Optical Society of America",
+    "doi": "10.1364/FIO.2010.FWX1",
+    "citation_key": "bhattacharyyaThermallensSpectroscopyBinary2010",
+    "citation_key_text": "",
+    "booktitle": "Frontiers in Optics 2010/Laser Science XXVI",
+    "user_fields": [
+     "doi",
+     "booktitle"
+    ]
+   },
+   "render": {
+    "key": "bhattacharyyaThermalLensSpectroscopyBinary2010",
+    "citation_key": "bhattacharyyaThermallensSpectroscopyBinary2010",
+    "intext_html": "(Bhattacharyya et al., 2010b)",
+    "intext_plain": "(Bhattacharyya et al., 2010b)",
+    "bib_html": "<div class=\"csl-entry\">Bhattacharyya, I., Kumar, P., &amp; Goswami, D. (2010b). Thermal-Lens Spectroscopy in Binary Liquids Mixtures. <i>Frontiers in Optics 2010/laser Science XXVI</i>, FWX1. https://doi.org/<a href=\"https://doi.org/10.1364/FIO.2010.FWX1\" rel=\"noopener noreferrer\">10.1364/FIO.2010.FWX1</a></div>",
+    "bib_plain": "Bhattacharyya, I., Kumar, P., & Goswami, D. (2010b). Thermal-Lens Spectroscopy in Binary Liquids Mixtures. Frontiers in Optics 2010/laser Science XXVI, FWX1. https://doi.org/10.1364/FIO.2010.FWX1"
+   },
+   "sort_order": 11,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "chandrasekharTwophotonabsorptionTechniqueSelective2011",
+   "added_at": "2026-10-03T09:07:41.248294151+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "chandrasekharTwophotonabsorptionTechniqueSelective2011",
+    "entry_type": "Article",
+    "title": "Two-photon-absorption Technique for Selective Detection of Copper(II) Ions in Aqueous Solution Using a Dansyl–Pyrene Conjugate",
+    "authors": [
+     {
+      "family": "Chandrasekhar",
+      "given": "Vadapalli"
+     },
+     {
+      "family": "Pandey",
+      "given": "Mrituanjay D."
+     },
+     {
+      "family": "Maurya",
+      "given": "Sandeep Kumar"
+     },
+     {
+      "family": "Sen",
+      "given": "Pratik"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2011
+    },
+    "journal": "Chemistry – an Asian Journal",
+    "volume": "6",
+    "issue": "9",
+    "pages": "2246–2250",
+    "doi": "10.1002/asia.201100032",
+    "issn": "1861-4728, 1861-471X",
+    "citation_key": "chandrasekharTwophotonabsorptionTechniqueSelective2011",
+    "citation_key_text": ""
+   },
+   "render": {
+    "key": "chandrasekharTwophotonabsorptionTechniqueSelective2011",
+    "citation_key": "chandrasekharTwophotonabsorptionTechniqueSelective2011",
+    "intext_html": "(Chandrasekhar et al., 2011)",
+    "intext_plain": "(Chandrasekhar et al., 2011)",
+    "bib_html": "<div class=\"csl-entry\">Chandrasekhar, V., Pandey, M. D., Maurya, S. K., Sen, P., &amp; Goswami, D. (2011). Two-photon-absorption Technique for Selective Detection of Copper(II) Ions in Aqueous Solution Using a Dansyl–Pyrene Conjugate. <i>Chemistry – an Asian Journal</i>, <i>6</i>(9), 2246–2250. https://doi.org/<a href=\"https://doi.org/10.1002/asia.201100032\" rel=\"noopener noreferrer\">10.1002/asia.201100032</a></div>",
+    "bib_plain": "Chandrasekhar, V., Pandey, M. D., Maurya, S. K., Sen, P., & Goswami, D. (2011). Two-photon-absorption Technique for Selective Detection of Copper(II) Ions in Aqueous Solution Using a Dansyl–Pyrene Conjugate. Chemistry – an Asian Journal, 6(9), 2246–2250. https://doi.org/10.1002/asia.201100032"
+   },
+   "sort_order": 20,
+   "review_status": "clean"
+  },
+  {
+   "id": "fettermanGenerationAmplifiedShaped1998",
+   "added_at": "2026-10-03T09:08:34.452222323+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "fettermanGenerationAmplifiedShaped1998",
+    "entry_type": "InProceedings",
+    "title": "Generation of Amplified Shaped Pulses for Highly Adiabatic Excitation",
+    "authors": [
+     {
+      "family": "Fetterman",
+      "given": "Matthew R."
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     },
+     {
+      "family": "Keusters",
+      "given": "Dorine"
+     },
+     {
+      "family": "Rhee",
+      "given": "June-Koo"
+     },
+     {
+      "family": "Warren",
+      "given": "Warren S."
+     }
+    ],
+    "editors": [
+     {
+      "family": "Elsaesser",
+      "given": "Thomas"
+     },
+     {
+      "family": "Fujimoto",
+      "given": "James G."
+     },
+     {
+      "family": "Wiersma",
+      "given": "Douwe A."
+     },
+     {
+      "family": "Zinth",
+      "given": "Wolfgang"
+     }
+    ],
+    "date": {
+     "year": 1998
+    },
+    "pages": "24–26",
+    "publisher": "Springer Berlin Heidelberg",
+    "doi": "10.1007/978-3-642-72289-9_7",
+    "isbn": "978-3-642-72289-9",
+    "series": "Springer Series in Chemical Physics",
+    "citation_key": "fettermanGenerationAmplifiedShaped1998",
+    "citation_key_text": "",
+    "booktitle": "Ultrafast Phenomena XI",
+    "user_fields": [
+     "doi",
+     "booktitle",
+     "authors"
+    ]
+   },
+   "render": {
+    "key": "fettermanGenerationAmplifiedShaped1998",
+    "citation_key": "fettermanGenerationAmplifiedShaped1998",
+    "intext_html": "(Fetterman et al., 1998a)",
+    "intext_plain": "(Fetterman et al., 1998a)",
+    "bib_html": "<div class=\"csl-entry\">Fetterman, M. R., Goswami, D., Keusters, D., Rhee, J.-K., &amp; Warren, W. S. (1998a). Generation of Amplified Shaped Pulses for Highly Adiabatic Excitation. In T. Elsaesser, J. G. Fujimoto, D. A. Wiersma, &amp; W. Zinth (Eds.), <i>Ultrafast Phenomena XI</i><i>: </i><i>Ultrafast Phenomena XI</i>. https://doi.org/<a href=\"https://doi.org/10.1007/978-3-642-72289-9_7\" rel=\"noopener noreferrer\">10.1007/978-3-642-72289-9_7</a></div>",
+    "bib_plain": "Fetterman, M. R., Goswami, D., Keusters, D., Rhee, J.-K., & Warren, W. S. (1998a). Generation of Amplified Shaped Pulses for Highly Adiabatic Excitation. In T. Elsaesser, J. G. Fujimoto, D. A. Wiersma, & W. Zinth (Eds.), Ultrafast Phenomena XI: Ultrafast Phenomena XI. https://doi.org/10.1007/978-3-642-72289-9_7"
+   },
+   "sort_order": 59,
+   "review_status": "clean"
+  },
+  {
+   "id": "goswami75InventorsMohit",
+   "added_at": "2026-10-03T09:08:34.452222323+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswami75InventorsMohit",
+    "entry_type": "Patent",
+    "title": "System and Method for Improved Coherent Pulsed Communication System Having Spectrally Shaped Pulses",
+    "authors": [
+     {
+      "family": "Sinha",
+      "given": "Mohit"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2009
+    },
+    "url": "https://patents.google.com/patent/US7587143B2/en",
+    "citation_key": "sinhaSystemMethodImproved2009",
+    "citation_key_text": "",
+    "number": "US 7,587,143",
+    "note": "United States Patent, 8 September 2009",
+    "user_fields": [
+     "title",
+     "url",
+     "entry_type",
+     "number",
+     "note",
+     "authors",
+     "year",
+     "citation_key"
+    ]
+   },
+   "render": {
+    "key": "goswami75InventorsMohit",
+    "citation_key": "sinhaSystemMethodImproved2009",
+    "intext_html": "(Sinha &amp; Goswami, 2009)",
+    "intext_plain": "(Sinha & Goswami, 2009)",
+    "bib_html": "<div class=\"csl-entry\">Sinha, M., &amp; Goswami, D. (2009). <i>System and Method for Improved Coherent Pulsed Communication System Having Spectrally Shaped Pulses</i>. <a href=\"https://patents.google.com/patent/US7587143B2/en\" rel=\"noopener noreferrer\">https://patents.google.com/patent/US7587143B2/en</a></div>",
+    "bib_plain": "Sinha, M., & Goswami, D. (2009). System and Method for Improved Coherent Pulsed Communication System Having Spectrally Shaped Pulses. https://patents.google.com/patent/US7587143B2/en"
+   },
+   "sort_order": 64,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "goswamiChapter7Ultrafast2023",
+   "added_at": "2026-10-03T09:08:34.452222323+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiChapter7Ultrafast2023",
+    "entry_type": "InCollection",
+    "title": "Ultrafast Laser Induced Photothermal Spectroscopy",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Sonaly"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "editors": [
+     {
+      "family": "Thakur",
+      "given": "Surya N."
+     },
+     {
+      "family": "Rai",
+      "given": "Virendra N."
+     },
+     {
+      "family": "Singh",
+      "given": "Jagdish P."
+     }
+    ],
+    "date": {
+     "year": 2023
+    },
+    "pages": "155–184",
+    "publisher": "Elsevier",
+    "doi": "10.1016/B978-0-323-91732-2.00022-7",
+    "isbn": "978-0-323-91732-2",
+    "citation_key": "goswamiChapter7Ultrafast2023",
+    "citation_key_text": "",
+    "booktitle": "Photoacoustic and Photothermal Spectroscopy",
+    "chapter": "7",
+    "user_fields": [
+     "title",
+     "booktitle",
+     "chapter"
+    ]
+   },
+   "render": {
+    "key": "goswamiChapter7Ultrafast2023",
+    "citation_key": "goswamiChapter7Ultrafast2023",
+    "intext_html": "(Goswami &amp; Goswami, 2023)",
+    "intext_plain": "(Goswami & Goswami, 2023)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, S., &amp; Goswami, D. (2023). Ultrafast Laser Induced Photothermal Spectroscopy. In S. N. Thakur, V. N. Rai, &amp; J. P. Singh (Eds.), <i>Photoacoustic and Photothermal Spectroscopy</i> (pp. 155–184). Elsevier. https://doi.org/<a href=\"https://doi.org/10.1016/B978-0-323-91732-2.00022-7\" rel=\"noopener noreferrer\">10.1016/B978-0-323-91732-2.00022-7</a></div>",
+    "bib_plain": "Goswami, S., & Goswami, D. (2023). Ultrafast Laser Induced Photothermal Spectroscopy. In S. N. Thakur, V. N. Rai, & J. P. Singh (Eds.), Photoacoustic and Photothermal Spectroscopy (pp. 155–184). Elsevier. https://doi.org/10.1016/B978-0-323-91732-2.00022-7"
+   },
+   "sort_order": 70,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "goswamiControlChemicalDynamics1994",
+   "added_at": "2026-10-03T09:08:34.452222323+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiControlChemicalDynamics1994",
+    "entry_type": "Thesis",
+    "title": "Control of Chemical Dynamics Using Arbitrary Shaped Optical Pulses and Laser-Enhanced NMR Spectroscopy",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 1994
+    },
+    "citation_key": "goswamiControlChemicalDynamics1994",
+    "citation_key_text": "",
+    "institution": "Princeton University",
+    "user_fields": [
+     "institution"
+    ]
+   },
+   "render": {
+    "key": "goswamiControlChemicalDynamics1994",
+    "citation_key": "goswamiControlChemicalDynamics1994",
+    "intext_html": "(Goswami, 1994)",
+    "intext_plain": "(Goswami, 1994)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, D. (1994). <i>Control of Chemical Dynamics Using Arbitrary Shaped Optical Pulses and Laser-Enhanced NMR Spectroscopy</i>.</div>",
+    "bib_plain": "Goswami, D. (1994). Control of Chemical Dynamics Using Arbitrary Shaped Optical Pulses and Laser-Enhanced NMR Spectroscopy."
+   },
+   "sort_order": 75,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "missing_identifier",
+    "manual_only",
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "goswamiOpticalPulseShaping2003",
+   "added_at": "2026-10-03T09:09:30.288072533+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiOpticalPulseShaping2003",
+    "entry_type": "Article",
+    "title": "Optical Pulse Shaping Approaches to Coherent Control",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2003
+    },
+    "journal": "Physics Reports",
+    "volume": "374",
+    "issue": "6",
+    "pages": "385–481",
+    "doi": "10.1016/S0370-1573(02)00480-5",
+    "issn": "0370-1573",
+    "citation_key": "goswamiOpticalPulseShaping2003",
+    "citation_key_text": "",
+    "user_fields": [
+     "doi"
+    ]
+   },
+   "render": {
+    "key": "goswamiOpticalPulseShaping2003",
+    "citation_key": "goswamiOpticalPulseShaping2003",
+    "intext_html": "(Goswami, 2003b)",
+    "intext_plain": "(Goswami, 2003b)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, D. (2003b). Optical Pulse Shaping Approaches to Coherent Control. <i>Physics Reports</i>, <i>374</i>(6), 385–481. https://doi.org/<a href=\"https://doi.org/10.1016/S0370-1573(02)00480-5\" rel=\"noopener noreferrer\">10.1016/S0370-1573(02)00480-5</a></div>",
+    "bib_plain": "Goswami, D. (2003b). Optical Pulse Shaping Approaches to Coherent Control. Physics Reports, 374(6), 385–481. https://doi.org/10.1016/S0370-1573(02)00480-5"
+   },
+   "sort_order": 110,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "sahniNanoComputing2008",
+   "added_at": "2026-10-03T09:12:19.867025059+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "sahniNanoComputing2008",
+    "entry_type": "Book",
+    "title": "Nano Computing",
+    "authors": [
+     {
+      "family": "Sahni",
+      "given": "Vishal"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2008
+    },
+    "publisher": "Tata McGraw-Hill Education",
+    "isbn": "978-0-07-133109-8",
+    "citation_key": "sahniNanoComputing2008",
+    "citation_key_text": ""
+   },
+   "render": {
+    "key": "sahniNanoComputing2008",
+    "citation_key": "sahniNanoComputing2008",
+    "intext_html": "(Sahni &amp; Goswami, 2008)",
+    "intext_plain": "(Sahni & Goswami, 2008)",
+    "bib_html": "<div class=\"csl-entry\">Sahni, V., &amp; Goswami, D. (2008). <i>Nano Computing</i>. Tata McGraw-Hill Education.</div>",
+    "bib_plain": "Sahni, V., & Goswami, D. (2008). Nano Computing. Tata McGraw-Hill Education."
+   },
+   "sort_order": 237,
+   "review_status": "clean"
+  },
+  {
+   "id": "goswamiOpticalEnhancementTwophoton2008",
+   "added_at": "2026-12-13T17:11:33.747891115+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiOpticalEnhancementTwophoton2008",
+    "entry_type": "Patent",
+    "title": "Optical Enhancement of Two-Photon Absorption Process",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     },
+     {
+      "family": "Ashtekar",
+      "given": "Sumit"
+     },
+     {
+      "family": "Nag",
+      "given": "Amit"
+     }
+    ],
+    "date": {
+     "year": 2008,
+     "month": 3,
+     "day": 19
+    },
+    "citation_key": "goswamiOpticalEnhancementTwophoton2008",
+    "number": "704/DEL/2008",
+    "note": "Filed 19 March 2008; published as IN 2008DE00704 A, 2 October 2009"
+   },
+   "render": {
+    "key": "goswamiOpticalEnhancementTwophoton2008",
+    "citation_key": "goswamiOpticalEnhancementTwophoton2008",
+    "intext_html": "(Goswami et al., 2008)",
+    "intext_plain": "(Goswami et al., 2008)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, D., Ashtekar, S., &amp; Nag, A. (2008). <i>Optical Enhancement of Two-Photon Absorption Process</i>.</div>",
+    "bib_plain": "Goswami, D., Ashtekar, S., & Nag, A. (2008). Optical Enhancement of Two-Photon Absorption Process."
+   },
+   "sort_order": 305,
+   "review_status": "duplicate_candidate",
+   "issue_flags": [
+    "missing_identifier",
+    "manual_only",
+    "duplicate_candidate"
+   ]
+  },
+  {
+   "id": "goswamiQuantumComputingBack2006",
+   "added_at": "2026-12-13T17:11:33.747891115+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiQuantumComputingBack2006",
+    "entry_type": "Book",
+    "title": "Quantum Computing: Back Action 2006",
+    "authors": [],
+    "editors": [
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2006,
+     "month": 12
+    },
+    "volume": "864",
+    "publisher": "American Institute of Physics",
+    "series": "AIP Conference Proceedings",
+    "citation_key": "goswamiQuantumComputingBack2006",
+    "user_fields": [
+     "title",
+     "publisher"
+    ]
+   },
+   "render": {
+    "key": "goswamiQuantumComputingBack2006",
+    "citation_key": "goswamiQuantumComputingBack2006",
+    "intext_html": "(Goswami, 2006)",
+    "intext_plain": "(Goswami, 2006)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, D. (Ed.). (2006). <i>Quantum Computing: Back Action 2006</i> (Vol. 864). American Institute of Physics.</div>",
+    "bib_plain": "Goswami, D. (Ed.). (2006). Quantum Computing: Back Action 2006 (Vol. 864). American Institute of Physics."
+   },
+   "sort_order": 310,
+   "review_status": "missing_fields",
+   "issue_flags": [
+    "missing_authors",
+    "missing_identifier",
+    "manual_only"
+   ]
+  },
+  {
+   "id": "goswamiUnifiedSoftwareDesign2023",
+   "added_at": "2026-12-13T11:24:57.385923936+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiUnifiedSoftwareDesign2023",
+    "entry_type": "Article",
+    "title": "anneal: Global Optimization of Atomic and Molecular Clusters without Structure Templates",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Rohit"
+     },
+     {
+      "family": "Goswami",
+      "given": "Ruhila"
+     },
+     {
+      "family": "Goswami",
+      "given": "Amrita"
+     },
+     {
+      "family": "Sallermann",
+      "given": "Moritz"
+     },
+     {
+      "family": "Goswami",
+      "given": "Sonaly"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "date": {
+     "year": 2026,
+     "month": 2,
+     "day": 6
+    },
+    "publisher": "arXiv",
+    "doi": "10.48550/arXiv.2302.02811",
+    "url": "https://arxiv.org/abs/2302.02811v5",
+    "abstract_text": "Stand-in for the abstract of record 4. It keeps the characters \" ' of the original.",
+    "citation_key": "goswamiUnifiedSoftwareDesign2023",
+    "version": "5",
+    "number": "arXiv:2302.02811",
+    "note": "Preprint",
+    "user_fields": [
+     "title",
+     "doi",
+     "url",
+     "version",
+     "entry_type",
+     "note",
+     "authors",
+     "year"
+    ]
+   },
+   "render": {
+    "key": "goswamiUnifiedSoftwareDesign2023",
+    "citation_key": "goswamiUnifiedSoftwareDesign2023",
+    "intext_html": "(Goswami et al., 2026a)",
+    "intext_plain": "(Goswami et al., 2026a)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, R., Goswami, R., Goswami, A., Sallermann, M., Goswami, S., &amp; Goswami, D. (2026a). <i>anneal: Global Optimization of Atomic and Molecular Clusters without Structure Templates</i>. arXiv. https://doi.org/<a href=\"https://doi.org/10.48550/arXiv.2302.02811\" rel=\"noopener noreferrer\">10.48550/arXiv.2302.02811</a></div>",
+    "bib_plain": "Goswami, R., Goswami, R., Goswami, A., Sallermann, M., Goswami, S., & Goswami, D. (2026a). anneal: Global Optimization of Atomic and Molecular Clusters without Structure Templates. arXiv. https://doi.org/10.48550/arXiv.2302.02811"
+   },
+   "sort_order": 1,
+   "review_status": "clean"
+  },
+  {
+   "id": "Goswami2020",
+   "added_at": "2026-12-13T11:24:57.385923936+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "Goswami2020",
+    "entry_type": "Article",
+    "title": "d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Rohit"
+     },
+     {
+      "family": "Goswami",
+      "given": "Amrita"
+     },
+     {
+      "family": "Singh",
+      "given": "Jayant Kumar"
+     }
+    ],
+    "date": {
+     "year": 2020,
+     "day": 20
+    },
+    "journal": "Journal of Chemical Information and Modeling",
+    "publisher": "American Chemical Society",
+    "doi": "10.1021/acs.jcim.0c00031",
+    "abstract_text": "Stand-in for the abstract of record 5.",
+    "issn": "1549-9596",
+    "citation_key": "Goswami2020"
+   },
+   "render": {
+    "key": "Goswami2020",
+    "citation_key": "Goswami2020",
+    "intext_html": "(Goswami et al., 2020)",
+    "intext_plain": "(Goswami et al., 2020)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, R., Goswami, A., &amp; Singh, J. K. (2020). d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations. <i>Journal of Chemical Information and Modeling</i>. https://doi.org/<a href=\"https://doi.org/10.1021/acs.jcim.0c00031\" rel=\"noopener noreferrer\">10.1021/acs.jcim.0c00031</a></div>",
+    "bib_plain": "Goswami, R., Goswami, A., & Singh, J. K. (2020). d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations. Journal of Chemical Information and Modeling. https://doi.org/10.1021/acs.jcim.0c00031"
+   },
+   "sort_order": 4,
+   "review_status": "clean"
+  },
+  {
+   "id": "goswamiSemiSupervisedApproachesUltrafast2021",
+   "added_at": "2026-12-13T11:24:57.385923936+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "goswamiSemiSupervisedApproachesUltrafast2021",
+    "entry_type": "InProceedings",
+    "title": "Semi-Supervised Approaches to Ultrafast Pulse Shaping",
+    "authors": [
+     {
+      "family": "Goswami",
+      "given": "Rohit"
+     },
+     {
+      "family": "Goswami",
+      "given": "Amrita"
+     },
+     {
+      "family": "Goswami",
+      "given": "Debabrata"
+     }
+    ],
+    "editors": [
+     {
+      "family": "Singh",
+      "given": "Kehar"
+     },
+     {
+      "family": "Gupta",
+      "given": "A. K."
+     },
+     {
+      "family": "Khare",
+      "given": "Sudhir"
+     },
+     {
+      "family": "Dixit",
+      "given": "Nimish"
+     },
+     {
+      "family": "Pant",
+      "given": "Kamal"
+     }
+    ],
+    "date": {
+     "year": 2021
+    },
+    "pages": "747-749",
+    "publisher": "Springer",
+    "doi": "10.1007/978-981-15-9259-1_172",
+    "isbn": "9789811592591",
+    "url": "10.1007/978-981-15-9259-1_172",
+    "abstract_text": "Stand-in for the abstract of record 6.",
+    "series": "Springer Proceedings in Physics",
+    "citation_key": "goswamiSemiSupervisedApproachesUltrafast2021",
+    "booktitle": "ICOL-2019"
+   },
+   "render": {
+    "key": "goswamiSemiSupervisedApproachesUltrafast2021",
+    "citation_key": "goswamiSemiSupervisedApproachesUltrafast2021",
+    "intext_html": "(Goswami et al., 2021)",
+    "intext_plain": "(Goswami et al., 2021)",
+    "bib_html": "<div class=\"csl-entry\">Goswami, R., Goswami, A., &amp; Goswami, D. (2021). Semi-Supervised Approaches to Ultrafast Pulse Shaping. In K. Singh, A. K. Gupta, S. Khare, N. Dixit, &amp; K. Pant (Eds.), <i>ICOL-2019</i><i>: </i><i>ICOL-2019</i>. https://doi.org/<a href=\"https://doi.org/10.1007/978-981-15-9259-1_172\" rel=\"noopener noreferrer\">10.1007/978-981-15-9259-1_172</a></div>",
+    "bib_plain": "Goswami, R., Goswami, A., & Goswami, D. (2021). Semi-Supervised Approaches to Ultrafast Pulse Shaping. In K. Singh, A. K. Gupta, S. Khare, N. Dixit, & K. Pant (Eds.), ICOL-2019: ICOL-2019. https://doi.org/10.1007/978-981-15-9259-1_172"
+   },
+   "sort_order": 9,
+   "review_status": "clean"
+  },
+  {
+   "id": "prerRoh19",
+   "added_at": "2026-12-13T11:24:57.385923936+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "prerRoh19",
+    "entry_type": "Article",
+    "title": "Study of Ice Nucleation on Silver Iodide Surface with Defects",
+    "authors": [
+     {
+      "family": "Prerna"
+     },
+     {
+      "family": "Goswami",
+      "given": "Rohit"
+     },
+     {
+      "family": "Metya",
+      "given": "Atanu K."
+     },
+     {
+      "family": "Shevkunov",
+      "given": "S. V."
+     },
+     {
+      "family": "Singh",
+      "given": "Jayant K."
+     }
+    ],
+    "date": {
+     "year": 2019,
+     "month": 8,
+     "day": 25
+    },
+    "journal": "Molecular Physics",
+    "pages": "3651--3663",
+    "doi": "10.1080/00268976.2019.1657599",
+    "abstract_text": "Stand-in for the abstract of record 7. It keeps the characters α β $ > of the original.",
+    "issn": "0026-8976, 1362-3028",
+    "citation_key": "prerRoh19",
+    "user_fields": [
+     "pages"
+    ]
+   },
+   "render": {
+    "key": "prerRoh19",
+    "citation_key": "prerRoh19",
+    "intext_html": "(Prerna et al., 2019)",
+    "intext_plain": "(Prerna et al., 2019)",
+    "bib_html": "<div class=\"csl-entry\">Prerna, Goswami, R., Metya, A. K., Shevkunov, S. V., &amp; Singh, J. K. (2019). Study of Ice Nucleation on Silver Iodide Surface with Defects. <i>Molecular Physics</i>, 3651––3663. https://doi.org/<a href=\"https://doi.org/10.1080/00268976.2019.1657599\" rel=\"noopener noreferrer\">10.1080/00268976.2019.1657599</a></div>",
+    "bib_plain": "Prerna, Goswami, R., Metya, A. K., Shevkunov, S. V., & Singh, J. K. (2019). Study of Ice Nucleation on Silver Iodide Surface with Defects. Molecular Physics, 3651––3663. https://doi.org/10.1080/00268976.2019.1657599"
+   },
+   "sort_order": 10,
+   "review_status": "clean"
+  },
+  {
+   "id": "levitisInclusiveConferences2021",
+   "added_at": "2026-12-20T14:45:14.352858333+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "levitisInclusiveConferences2021",
+    "entry_type": "Article",
+    "title": "Centering inclusivity in the design of online conferences—An OHBM–Open Science perspective",
+    "authors": [
+     {
+      "family": "Levitis",
+      "given": "Elizabeth"
+     },
+     {
+      "family": "van Praag",
+      "given": "Cassandra D Gould"
+     },
+     {
+      "family": "Gau",
+      "given": "Rémi"
+     },
+     {
+      "family": "Heunis",
+      "given": "Stephan"
+     },
+     {
+      "family": "DuPre",
+      "given": "Elizabeth"
+     },
+     {
+      "family": "Kiar",
+      "given": "Gregory"
+     },
+     {
+      "family": "Bottenhorn",
+      "given": "Katherine L"
+     },
+     {
+      "family": "Glatard",
+      "given": "Tristan"
+     },
+     {
+      "family": "Nikolaidis",
+      "given": "Aki"
+     },
+     {
+      "family": "Whitaker",
+      "given": "Kirstie Jane"
+     },
+     {
+      "family": "Mancini",
+      "given": "Matteo"
+     },
+     {
+      "family": "Niso",
+      "given": "Guiomar"
+     },
+     {
+      "family": "Afyouni",
+      "given": "Soroosh"
+     },
+     {
+      "family": "Alonso-Ortiz",
+      "given": "Eva"
+     },
+     {
+      "family": "Appelhoff",
+      "given": "Stefan"
+     },
+     {
+      "family": "Arnatkeviciute",
+      "given": "Aurina"
+     },
+     {
+      "family": "Atay",
+      "given": "Selim Melvin"
+     },
+     {
+      "family": "Auer",
+      "given": "Tibor"
+     },
+     {
+      "family": "Baracchini",
+      "given": "Giulia"
+     },
+     {
+      "family": "Bayer",
+      "given": "Johanna M M"
+     },
+     {
+      "family": "Beauvais",
+      "given": "Michael J S"
+     },
+     {
+      "family": "Bijsterbosch",
+      "given": "Janine D"
+     },
+     {
+      "family": "Bilgin",
+      "given": "Isil P"
+     },
+     {
+      "family": "Bollmann",
+      "given": "Saskia"
+     },
+     {
+      "family": "Bollmann",
+      "given": "Steffen"
+     },
+     {
+      "family": "Botvinik-Nezer",
+      "given": "Rotem"
+     },
+     {
+      "family": "Bright",
+      "given": "Molly G"
+     },
+     {
+      "family": "Calhoun",
+      "given": "Vince D"
+     },
+     {
+      "family": "Chen",
+      "given": "Xiao"
+     },
+     {
+      "family": "Chopra",
+      "given": "Sidhant"
+     },
+     {
+      "family": "Chuan-Peng",
+      "given": "Hu"
+     },
+     {
+      "family": "Close",
+      "given": "Thomas G"
+     },
+     {
+      "family": "Cookson",
+      "given": "Savannah L"
+     },
+     {
+      "family": "Craddock",
+      "given": "R Cameron"
+     },
+     {
+      "family": "De La Vega",
+      "given": "Alejandro"
+     },
+     {
+      "family": "De Leener",
+      "given": "Benjamin"
+     },
+     {
+      "family": "Demeter",
+      "given": "Damion V"
+     },
+     {
+      "family": "Di Maio",
+      "given": "Paola"
+     },
+     {
+      "family": "Dickie",
+      "given": "Erin W"
+     },
+     {
+      "family": "Eickhoff",
+      "given": "Simon B"
+     },
+     {
+      "family": "Esteban",
+      "given": "Oscar"
+     },
+     {
+      "family": "Finc",
+      "given": "Karolina"
+     },
+     {
+      "family": "Frigo",
+      "given": "Matteo"
+     },
+     {
+      "family": "Ganesan",
+      "given": "Saampras"
+     },
+     {
+      "family": "Ganz",
+      "given": "Melanie"
+     },
+     {
+      "family": "Garner",
+      "given": "Kelly G"
+     },
+     {
+      "family": "Garza-Villarreal",
+      "given": "Eduardo A"
+     },
+     {
+      "family": "Gonzalez-Escamilla",
+      "given": "Gabriel"
+     },
+     {
+      "family": "Goswami",
+      "given": "Rohit"
+     },
+     {
+      "family": "Griffiths",
+      "given": "John D"
+     },
+     {
+      "family": "Grootswagers",
+      "given": "Tijl"
+     },
+     {
+      "family": "Guay",
+      "given": "Samuel"
+     },
+     {
+      "family": "Guest",
+      "given": "Olivia"
+     },
+     {
+      "family": "Handwerker",
+      "given": "Daniel A"
+     },
+     {
+      "family": "Herholz",
+      "given": "Peer"
+     },
+     {
+      "family": "Heuer",
+      "given": "Katja"
+     },
+     {
+      "family": "Huijser",
+      "given": "Dorien C"
+     },
+     {
+      "family": "Iacovella",
+      "given": "Vittorio"
+     },
+     {
+      "family": "Joseph",
+      "given": "Michael J E"
+     },
+     {
+      "family": "Karakuzu",
+      "given": "Agah"
+     },
+     {
+      "family": "Keator",
+      "given": "David B"
+     },
+     {
+      "family": "Kobeleva",
+      "given": "Xenia"
+     },
+     {
+      "family": "Kumar",
+      "given": "Manoj"
+     },
+     {
+      "family": "Laird",
+      "given": "Angela R"
+     },
+     {
+      "family": "Larson-Prior",
+      "given": "Linda J"
+     },
+     {
+      "family": "Lautarescu",
+      "given": "Alexandra"
+     },
+     {
+      "family": "Lazari",
+      "given": "Alberto"
+     },
+     {
+      "family": "Legarreta",
+      "given": "Jon Haitz"
+     },
+     {
+      "family": "Li",
+      "given": "Xue-Ying"
+     },
+     {
+      "family": "Lv",
+      "given": "Jinglei"
+     },
+     {
+      "family": "Mansour L.",
+      "given": "Sina"
+     },
+     {
+      "family": "Meunier",
+      "given": "David"
+     },
+     {
+      "family": "Moraczewski",
+      "given": "Dustin"
+     },
+     {
+      "family": "Nandi",
+      "given": "Tulika"
+     },
+     {
+      "family": "Nastase",
+      "given": "Samuel A"
+     },
+     {
+      "family": "Nau",
+      "given": "Matthias"
+     },
+     {
+      "family": "Noble",
+      "given": "Stephanie"
+     },
+     {
+      "family": "Norgaard",
+      "given": "Martin"
+     },
+     {
+      "family": "Obungoloch",
+      "given": "Johnes"
+     },
+     {
+      "family": "Oostenveld",
+      "given": "Robert"
+     },
+     {
+      "family": "Orchard",
+      "given": "Edwina R"
+     },
+     {
+      "family": "Pinho",
+      "given": "Ana Luísa"
+     },
+     {
+      "family": "Poldrack",
+      "given": "Russell A"
+     },
+     {
+      "family": "Qiu",
+      "given": "Anqi"
+     },
+     {
+      "family": "Raamana",
+      "given": "Pradeep Reddy"
+     },
+     {
+      "family": "Rokem",
+      "given": "Ariel"
+     },
+     {
+      "family": "Rutherford",
+      "given": "Saige"
+     },
+     {
+      "family": "Sharan",
+      "given": "Malvika"
+     },
+     {
+      "family": "Shaw",
+      "given": "Thomas B"
+     },
+     {
+      "family": "Syeda",
+      "given": "Warda T"
+     },
+     {
+      "family": "Testerman",
+      "given": "Meghan M"
+     },
+     {
+      "family": "Toro",
+      "given": "Roberto"
+     },
+     {
+      "family": "Valk",
+      "given": "Sofie L"
+     },
+     {
+      "family": "Van Den Bossche",
+      "given": "Sofie"
+     },
+     {
+      "family": "Varoquaux",
+      "given": "Gaël"
+     },
+     {
+      "family": "Váša",
+      "given": "František"
+     },
+     {
+      "family": "Veldsman",
+      "given": "Michele"
+     },
+     {
+      "family": "Vohryzek",
+      "given": "Jakub"
+     },
+     {
+      "family": "Wagner",
+      "given": "Adina S"
+     },
+     {
+      "family": "Walsh",
+      "given": "Reubs J"
+     },
+     {
+      "family": "White",
+      "given": "Tonya"
+     },
+     {
+      "family": "Wong",
+      "given": "Fu-Te"
+     },
+     {
+      "family": "Xie",
+      "given": "Xihe"
+     },
+     {
+      "family": "Yan",
+      "given": "Chao-Gan"
+     },
+     {
+      "family": "Yang",
+      "given": "Yu-Fang"
+     },
+     {
+      "family": "Yee",
+      "given": "Yohan"
+     },
+     {
+      "family": "Zanitti",
+      "given": "Gaston E"
+     },
+     {
+      "family": "Van Gulick",
+      "given": "Ana E"
+     },
+     {
+      "family": "Duff",
+      "given": "Eugene"
+     },
+     {
+      "family": "Maumet",
+      "given": "Camille"
+     }
+    ],
+    "date": {
+     "year": 2021,
+     "month": 8,
+     "day": 20
+    },
+    "journal": "GigaScience",
+    "volume": "10",
+    "issue": "8",
+    "doi": "10.1093/gigascience/giab051",
+    "citation_key": "levitisInclusiveConferences2021",
+    "eid": "giab051"
+   },
+   "render": {
+    "key": "levitisInclusiveConferences2021",
+    "citation_key": "levitisInclusiveConferences2021",
+    "intext_html": "(Levitis et al., 2021)",
+    "intext_plain": "(Levitis et al., 2021)",
+    "bib_html": "<div class=\"csl-entry\">Levitis, E., van Praag, C. D. G., Gau, R., Heunis, S., DuPre, E., Kiar, G., Bottenhorn, K. L., Glatard, T., Nikolaidis, A., Whitaker, K. J., Mancini, M., Niso, G., Afyouni, S., Alonso-Ortiz, E., Appelhoff, S., Arnatkeviciute, A., Atay, S. M., Auer, T., Baracchini, G., … Maumet, C. (2021). Centering inclusivity in the design of online conferences—An OHBM–Open Science perspective. <i>Gigascience</i>, <i>10</i>(8). https://doi.org/<a href=\"https://doi.org/10.1093/gigascience/giab051\" rel=\"noopener noreferrer\">10.1093/gigascience/giab051</a></div>",
+    "bib_plain": "Levitis, E., van Praag, C. D. G., Gau, R., Heunis, S., DuPre, E., Kiar, G., Bottenhorn, K. L., Glatard, T., Nikolaidis, A., Whitaker, K. J., Mancini, M., Niso, G., Afyouni, S., Alonso-Ortiz, E., Appelhoff, S., Arnatkeviciute, A., Atay, S. M., Auer, T., Baracchini, G., … Maumet, C. (2021). Centering inclusivity in the design of online conferences—An OHBM–Open Science perspective. Gigascience, 10(8). https://doi.org/10.1093/gigascience/giab051"
+   },
+   "sort_order": 30,
+   "review_status": "clean"
+  },
+  {
+   "id": "doi:10.48550/arxiv.2202.06671",
+   "added_at": "2026-08-14T00:57:07.441907466+00:00",
+   "original_plaintext": "",
+   "metadata": {
+    "id": "doi:10.48550/arxiv.2202.06671",
+    "entry_type": "Report",
+    "title": "Neighborhood Contrastive Learning for Scientific Document Representations with Citation Embeddings",
+    "authors": [
+     {
+      "family": "Ostendorff",
+      "given": "Malte"
+     },
+     {
+      "family": "Rethmeier",
+      "given": "Nils"
+     },
+     {
+      "family": "Augenstein",
+      "given": "Isabelle"
+     },
+     {
+      "family": "Gipp",
+      "given": "Béla"
+     },
+     {
+      "family": "Rehm",
+      "given": "Georg"
+     }
+    ],
+    "date": {
+     "year": 2022
+    },
+    "journal": "arXiv (Cornell University)",
+    "doi": "10.48550/arxiv.2202.06671",
+    "cited_by_count": 10,
+    "citation_key": "ostendorffNeighborhoodContrastiveLearning2022",
+    "citation_key_text": ""
+   },
+   "render": {
+    "key": "doi:10.48550/arxiv.2202.06671",
+    "citation_key": "ostendorffNeighborhoodContrastiveLearning2022",
+    "intext_html": "(Ostendorff et al., 2022)",
+    "intext_plain": "(Ostendorff et al., 2022)",
+    "bib_html": "<div class=\"csl-entry\">Ostendorff, M., Rethmeier, N., Augenstein, I., Gipp, B., &amp; Rehm, G. (2022). <i>Neighborhood Contrastive Learning for Scientific Document Representations with Citation Embeddings</i>. https://doi.org/<a href=\"https://doi.org/10.48550/arxiv.2202.06671\" rel=\"noopener noreferrer\">10.48550/arxiv.2202.06671</a></div>",
+    "bib_plain": "Ostendorff, M., Rethmeier, N., Augenstein, I., Gipp, B., & Rehm, G. (2022). Neighborhood Contrastive Learning for Scientific Document Representations with Citation Embeddings. https://doi.org/10.48550/arxiv.2202.06671"
+   },
+   "sort_order": 35,
+   "review_status": "clean"
+  }
+ ],
+ "tags": [
+  "femtolab",
+  "goswami",
+  "iitk",
+  "ultrafast"
+ ],
+ "description": "Prof. Debabrata Goswami’s FemtoLab at IIT Kanpur. Includes the lab archive and a separate preprint record. Source for femtolab.science/publications.",
+ "citation_keys_pinned": true
+}

@@ -1,0 +1,20 @@
+{{- /*
+  Write .value as a BibTeX value that TeX prints and does not obey; .url keeps
+  a link usable. The rules are those of bib_text and bib_url in
+  packages/core/python/records.py.
+*/ -}}
+{{- $out := printf "%v" (.value | default "") -}}
+{{- if .url -}}
+  {{- $out = replaceRE `[\\{}\s]` "" $out -}}
+  {{- $out = replaceRE `%([0-9A-Fa-f]{2})` "\x00$1" $out -}}
+  {{- $out = replace $out "%" "" -}}
+  {{- $out = replace $out "\x00" "%" -}}
+  {{- $out = replace (replace (replace $out "^" "%5E") "~" "%7E") "$" "%24" -}}
+  {{- $out = replaceRE `([&#_%])` `\$1` $out -}}
+{{- else -}}
+  {{- $out = replaceRE `[\r\n]+` " " $out -}}
+  {{- $out = replaceRE `[\\{}%]` "" $out -}}
+  {{- $out = replaceRE `([&#$_])` `\$1` $out -}}
+  {{- $out = replace (replace $out "^" `\textasciicircum{}`) "~" `\textasciitilde{}` | strings.TrimSpace -}}
+{{- end -}}
+{{- return $out -}}

@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
+import sys
 from pathlib import Path
 
-from .client import DEFAULT_API_BASE, fetch_shared_collection, validate_token
+from .client import (
+    DEFAULT_API_BASE,
+    fetch_bibtex_text,
+    fetch_payload,
+    parse_shared_payload,
+    validate_token,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,25 +35,36 @@ def main(argv: list[str] | None = None) -> int:
     )
     sync_p.add_argument("--api-base", default=DEFAULT_API_BASE, help="OokCite API base URL")
 
+    # Share tokens can start with "-", which argparse takes for an option.
+    argv = [
+        f"/shared/{arg}" if re.fullmatch(r"-(?![-ho])[A-Za-z0-9_-]{5,63}", arg) else arg
+        for arg in (sys.argv[1:] if argv is None else argv)
+    ]
     args = parser.parse_args(argv)
-    if args.command == "sync":
-        args.out_dir.mkdir(parents=True, exist_ok=True)
-        for raw in args.tokens:
-            tok = validate_token(raw)
-            col = fetch_shared_collection(
-                tok,
-                api_base=args.api_base,
-                cache_dir=args.out_dir,
-                cache_ttl_s=0,
-                include_bibtex=True,
-            )
-            bib_path = args.out_dir / f"{tok}.bib"
-            bib_path.write_text(col.to_bibtex(), encoding="utf-8")
-            csl_path = args.out_dir / f"{tok}.csl.json"
-            csl_path.write_text(col.to_csl_json(), encoding="utf-8")
-            print(f"synced {tok} ({col.name}: {col.count} entries) -> {args.out_dir}")
-        return 0
-    return 1
+    failed = [raw for raw in args.tokens if not _sync(raw, args.api_base, args.out_dir)]
+    return 1 if failed else 0
+
+
+def _sync(raw: str, api_base: str, out_dir: Path) -> bool:
+    """Write one snapshot. Without a complete answer the earlier one stays."""
+    try:
+        token = validate_token(raw)
+        url = f"{api_base.rstrip('/')}/api/v1/shared/{token}"
+        # Without a cache an API that is down is an error, not an old copy.
+        payload = fetch_payload(url)
+        collection = parse_shared_payload(
+            token, payload, bibtex_export=fetch_bibtex_text(f"{url}/export.bib")
+        )
+    except (OSError, ValueError) as exc:
+        print(f"{raw}: {exc}", file=sys.stderr)
+        return False
+    out_dir.mkdir(parents=True, exist_ok=True)
+    snapshot = json.dumps(payload, ensure_ascii=False, indent=2)
+    (out_dir / f"{token}.json").write_text(snapshot, encoding="utf-8")
+    (out_dir / f"{token}.bib").write_text(collection.to_bibtex(), encoding="utf-8")
+    (out_dir / f"{token}.csl.json").write_text(collection.to_csl_json(), encoding="utf-8")
+    print(f"synced {token} ({collection.name}: {collection.count} entries) -> {out_dir}")
+    return True
 
 
 if __name__ == "__main__":

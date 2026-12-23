@@ -7,48 +7,145 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
+  // Older DOIs contain characters such as "<", "#" and "?".
+  function doiUrl(value) {
+    var doi = String(value || "").trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+    if (!doi) return "";
+    try {
+      return safeHttpUrl("https://doi.org/" + encodeURI(doi)
+        .replace(/%25([0-9A-F]{2})/gi, "%$1").replace(/#/g, "%23").replace(/\?/g, "%3F"));
+    } catch (_err) {
+      return "";
+    }
+  }
+
+  function text(value) {
+    return value == null || typeof value === "object" || typeof value === "boolean" ? "" : String(value).trim();
+  }
+
+  // A name written as "Given Family" or "Family, Given".
+  function splitName(name) {
+    var comma = name.indexOf(",");
+    if (comma !== -1) {
+      var family = name.slice(0, comma).trim();
+      var given = name.slice(comma + 1).trim();
+      return family && given ? { family: family, given: given } : { literal: name };
+    }
+    var words = name.split(/\s+/);
+    return words.length > 1 ? { family: words.pop(), given: words.join(" ") } : { literal: name };
+  }
+
+  function readAuthor(raw) {
+    if (raw && typeof raw === "object") {
+      var family = text(raw.family || raw.last);
+      var given = text(raw.given || raw.first);
+      if (family && given) return { name: given + " " + family, parts: { family: family, given: given } };
+      var whole = family || given || text(raw.literal);
+      if (whole) return { name: whole, parts: { literal: whole } };
+      raw = raw.name || raw.full_name;
+    }
+    var name = text(raw);
+    return name ? { name: name, parts: splitName(name) } : null;
+  }
+
+  function readYear(value) {
+    if (value && typeof value === "object") {
+      var parts = value["date-parts"];
+      return readYear(Array.isArray(parts) && Array.isArray(parts[0]) && parts[0].length ? parts[0][0] : text(value.year));
+    }
+    var match = text(value).match(/(?:^|\D)([12]\d{3})(?!\d)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function isEmpty(value) {
+    return value == null || value === "" || (typeof value === "object" && !Object.keys(value).length);
+  }
+
+  // The rules are those of packages/core/python/records.py; tests/shared holds
+  // the records that every plugin has to read the same way.
   function normalizeEntry(item) {
-    var record = item.metadata && typeof item.metadata === "object" ? item.metadata : item;
-    var date = record.date || record.issued || {};
-    var parts = date["date-parts"];
-    var year = record.year || record.published_year || record.publication_year ||
-      date.year || (parts && parts[0] && parts[0][0]) || date;
-    var match = String(year).match(/^([12]\d{3})(?:-|$)/);
-    var authors = record.authors || record.author || [];
+    var meta = item.metadata && typeof item.metadata === "object" ? item.metadata : {};
+    function pick() {
+      for (var s = 0; s < 2; s++) {
+        var source = s ? item : meta;
+        for (var k = 0; k < arguments.length; k++) {
+          if (!isEmpty(source[arguments[k]])) return source[arguments[k]];
+        }
+      }
+      return null;
+    }
+
+    var authors = pick("authors", "author") || [];
+    if (typeof authors === "string") authors = authors.split(/\s+and\s+|;/);
     if (!Array.isArray(authors)) authors = [authors];
-    return Object.assign({}, record, {
-      cite_key: record.cite_key || record.citation_key || record.key || "",
-      authors: authors.map(function (author) {
-        if (typeof author === "string") return author;
-        if (!author) return "";
-        return author.literal || author.name ||
-          [author.given || author.first, author.family || author.last].filter(Boolean).join(" ");
-      }).filter(Boolean),
-      year: match ? Number(match[1]) : null,
-      venue: record.venue || record.journal || record.booktitle || "",
-      tags: item.tags || record.tags || [],
+    authors = authors.map(readAuthor).filter(Boolean);
+    // A record that went through here before keeps the names it was given.
+    var names = !item.metadata && Array.isArray(item.names) && item.names.length === authors.length
+      ? item.names
+      : authors.map(function (author) { return author.parts; });
+
+    // The API writes types outside its own list as {"Other": "Misc"}.
+    var type = pick("entry_type", "type");
+    if (type && typeof type === "object") type = type[Object.keys(type)[0]];
+
+    var tags = isEmpty(item.tags) ? pick("tags", "keywords") || [] : item.tags;
+    if (typeof tags === "string") tags = tags.split(",");
+
+    var record = {
+      cite_key: text(pick("cite_key", "citation_key", "key")),
+      title: text(pick("title")) || "Untitled",
+      authors: authors.map(function (author) { return author.name; }),
+      names: names,
+      year: readYear(pick("year")) || readYear(pick("published_year")) || readYear(pick("publication_year")) ||
+        readYear(pick("date")) || readYear(pick("issued")),
+      venue: text(pick("venue", "journal", "container_title", "container-title", "booktitle", "institution", "school", "publisher")),
+      doi: text(pick("doi")).replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, ""),
+      url: text(pick("url")),
+      oa_pdf_url: text(pick("oa_pdf_url", "pdf_url", "open_access_url")),
+      abstract: text(pick("abstract", "abstract_text")),
+      entry_type: text(type).toLowerCase() || "article",
+      volume: text(pick("volume")),
+      issue: text(pick("issue", "number")),
+      pages: text(pick("pages")),
+      tags: Array.isArray(tags) ? tags.map(text).filter(Boolean) : [],
+    };
+    // Links from a page bibliography back to the citations.
+    var backlinks = (Array.isArray(item.backlinks) ? item.backlinks : []).filter(function (href) {
+      return /^[^:]*#ookcite-cite-/.test(href);
+    });
+    if (backlinks.length) record.backlinks = backlinks;
+    return record;
+  }
+
+  function normalizeEntries(payload) {
+    var raw = payload && (payload.entries || payload.items);
+    return (Array.isArray(raw) ? raw : [])
+      .filter(function (item) { return item && typeof item === "object" && !Array.isArray(item); })
+      .map(normalizeEntry);
+  }
+
+  function entryNames(entry) {
+    if (Array.isArray(entry.names)) return entry.names;
+    return (Array.isArray(entry.authors) ? entry.authors : []).map(readAuthor).filter(Boolean).map(function (author) {
+      return author.parts;
     });
   }
 
   function makeCiteKey(entry) {
     if (entry.cite_key) return String(entry.cite_key).trim();
-    var authors = Array.isArray(entry.authors) ? entry.authors : [];
-    var surname = "ref";
-    if (authors.length) {
-      var first = String(authors[0] || "").trim();
-      surname = first.indexOf(",") !== -1 ? first.split(",")[0].trim() : first.split(/\s+/).pop();
-    }
-    surname = String(surname || "ref").replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "ref";
+    var first = entryNames(entry)[0] || {};
+    var surname = String(first.family || first.literal || "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "ref";
     var year = entry.year ? String(entry.year) : "nd";
     var words = String(entry.title || "").match(/[A-Za-z0-9]+/g) || [];
-    var stop = { a: 1, an: 1, the: 1, on: 1, of: 1, in: 1, for: 1, and: 1, to: 1, with: 1 };
+    var stop = ["a", "an", "the", "on", "of", "in", "for", "and", "to", "with"];
     var word = "";
     for (var i = 0; i < words.length; i++) {
       var low = words[i].toLowerCase();
-      if (!stop[low]) {
+      if (stop.indexOf(low) === -1) {
         word = low;
         break;
       }
@@ -56,31 +153,67 @@
     return surname + year + word;
   }
 
-  // Stored BibTeX is attacker-controlled and is never copied through.
-  // Field text drops TeX breaks (\ { } % and newlines) so a value cannot
-  // close the entry or comment out the rest of the line.
-  var BIB_TYPES = {
-    article: 1,
-    book: 1,
-    booklet: 1,
-    conference: 1,
-    inbook: 1,
-    incollection: 1,
-    inproceedings: 1,
-    manual: 1,
-    mastersthesis: 1,
-    misc: 1,
-    phdthesis: 1,
-    proceedings: 1,
-    software: 1,
-    techreport: 1,
-    unpublished: 1,
+  // The rules for BibTeX are those of packages/core/python/records.py. BibTeX
+  // that came with a record is never copied: it can carry "@preamble" and
+  // commands that the visible reference does not show.
+  var BIB_ALIASES = { thesis: "phdthesis", report: "techreport" };
+  // Field that holds the venue, for each BibTeX entry type.
+  var BIB_VENUES = {
+    article: "journal",
+    book: "publisher",
+    booklet: "howpublished",
+    conference: "booktitle",
+    inbook: "booktitle",
+    incollection: "booktitle",
+    inproceedings: "booktitle",
+    manual: "organization",
+    mastersthesis: "school",
+    misc: "howpublished",
+    phdthesis: "school",
+    proceedings: "publisher",
+    software: "publisher",
+    techreport: "institution",
+    unpublished: "note",
   };
 
-  function bibAtom(value) {
+  function lookup(table, key) {
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  }
+
+  // Plain text that TeX prints and does not obey. Backslashes, braces and
+  // percent signs could end the value or start a command, so they are dropped.
+  // "^" has to go too: TeX reads "^^5c" as a backslash.
+  function bibText(value) {
     return String(value == null ? "" : value)
       .replace(/[\r\n\u2028\u2029]+/g, " ")
-      .replace(/[\\{}%]/g, "");
+      .replace(/[\\{}%\x00-\x08\x0b-\x1f\x7f]/g, "")
+      .replace(/[&#$_]/g, "\\$&")
+      .replace(/\^/g, "\\textasciicircum{}")
+      .replace(/~/g, "\\textasciitilde{}")
+      .trim();
+  }
+
+  // A URL or DOI that stays usable after TeX read it.
+  function bibUrl(value) {
+    return String(value == null ? "" : value)
+      .replace(/[\\{}\s\x00-\x1f\x7f]/g, "")
+      .replace(/%(?![0-9A-Fa-f]{2})/g, "")
+      .replace(/\^/g, "%5E")
+      .replace(/~/g, "%7E")
+      .replace(/\$/g, "%24")
+      .replace(/[&#_%]/g, "\\$&");
+  }
+
+  // Braces keep a name together that BibTeX would split.
+  function bibName(parts) {
+    var family = bibText(parts.family);
+    var given = bibText(parts.given);
+    if (family && given) {
+      var name = family + ", " + given;
+      return /\sand\s/i.test(name) ? "{" + name + "}" : name;
+    }
+    var whole = bibText(parts.literal) || family || given;
+    return /[\s,]/.test(whole) ? "{" + whole + "}" : whole;
   }
 
   function bibKey(value) {
@@ -89,7 +222,8 @@
 
   function bibType(value) {
     var etype = String(value || "").trim().toLowerCase();
-    return BIB_TYPES[etype] ? etype : "misc";
+    etype = lookup(BIB_ALIASES, etype) || etype;
+    return lookup(BIB_VENUES, etype) ? etype : "misc";
   }
 
   function safeHttpUrl(value) {
@@ -106,56 +240,65 @@
 
   function entryToBibtex(entry) {
     var etype = bibType(entry.entry_type || entry.type || "article");
-    var key = bibKey(makeCiteKey(entry));
-    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(bibAtom).filter(Boolean);
-    var venue = bibAtom(entry.venue || entry.journal || "");
-    var lines = ["@" + etype + "{" + key + ","];
-    var title = bibAtom(entry.title);
-    if (title) lines.push("  title = {{" + title + "}},");
-    if (authors.length) lines.push("  author = {" + authors.join(" and ") + "},");
-    if (venue) {
-      var field = etype === "inproceedings" || etype === "incollection" ? "booktitle" : "journal";
-      lines.push("  " + field + " = {" + venue + "},");
-    }
-    var year = bibAtom(entry.year);
-    if (year) lines.push("  year = {" + year + "},");
-    var volume = bibAtom(entry.volume);
-    if (volume) lines.push("  volume = {" + volume + "},");
-    var number = bibAtom(entry.issue || entry.number);
-    if (number) lines.push("  number = {" + number + "},");
-    var pages = bibAtom(entry.pages);
-    if (pages) lines.push("  pages = {" + pages + "},");
-    var doi = bibAtom(entry.doi);
-    if (doi) lines.push("  doi = {" + doi + "},");
-    var url = bibAtom(entry.url);
-    if (url) lines.push("  url = {" + url + "},");
-    lines.push("}");
-    return lines.join("\n");
+    var title = bibText(entry.title);
+    var pages = String(entry.pages || "").replace(/([^\s\-\u2013])\s*[-\u2013]+\s*(?=[^\s\-\u2013])/g, "$1--");
+    var fields = [
+      ["title", title ? "{" + title + "}" : ""],
+      ["author", entryNames(entry).map(bibName).filter(Boolean).join(" and ")],
+      [BIB_VENUES[etype], bibText(entry.venue || entry.journal)],
+      ["year", bibText(entry.year)],
+      ["volume", bibText(entry.volume)],
+      ["number", bibText(entry.issue || entry.number)],
+      ["pages", bibText(pages)],
+      ["doi", bibUrl(entry.doi)],
+      ["url", bibUrl(entry.url)],
+    ];
+    var lines = fields.filter(function (field) { return field[1]; }).map(function (field) {
+      return "  " + field[0] + " = {" + field[1] + "},";
+    });
+    return ["@" + etype + "{" + bibKey(makeCiteKey(entry)) + ","].concat(lines, "}").join("\n");
   }
 
+  // Entry types of the API and of BibTeX, as CSL 1.0.2 names them.
+  var CSL_TYPES = {
+    article: "article-journal",
+    book: "book",
+    booklet: "pamphlet",
+    conference: "paper-conference",
+    inbook: "chapter",
+    incollection: "chapter",
+    inproceedings: "paper-conference",
+    manual: "report",
+    mastersthesis: "thesis",
+    patent: "patent",
+    phdthesis: "thesis",
+    proceedings: "book",
+    report: "report",
+    software: "software",
+    techreport: "report",
+    thesis: "thesis",
+    unpublished: "manuscript",
+  };
+
   function entryToCsl(entry) {
-    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(function (name) {
-      var s = String(name || "").trim();
-      if (s.indexOf(",") !== -1) {
-        var parts = s.split(",");
-        return { family: parts[0].trim(), given: parts.slice(1).join(",").trim() };
-      }
-      var tokens = s.split(/\s+/);
-      if (tokens.length === 1) return { literal: s };
-      return { family: tokens.pop(), given: tokens.join(" ") };
-    });
     var csl = {
       id: makeCiteKey(entry),
-      type: (entry.entry_type === "inproceedings" ? "paper-conference" : "article-journal"),
+      type: lookup(CSL_TYPES, String(entry.entry_type || "article").toLowerCase()) || "document",
       title: entry.title || "Untitled",
-      author: authors,
+      author: entryNames(entry),
     };
     if (entry.year) csl.issued = { "date-parts": [[Number(entry.year)]] };
     if (entry.venue || entry.journal) csl["container-title"] = entry.venue || entry.journal;
+    if (entry.volume) csl.volume = entry.volume;
+    if (entry.issue) csl.issue = entry.issue;
+    if (entry.pages) csl.page = entry.pages;
     if (entry.doi) csl.DOI = entry.doi;
     if (entry.url) csl.URL = entry.url;
     return csl;
   }
+
+  // Citation styles that can be copied, with the names their buttons have.
+  var STYLES = { apa: "APA", ieee: "IEEE", chicago: "Chicago" };
 
   function formatCitation(entry, style) {
     var authors = Array.isArray(entry.authors) ? entry.authors : [];
@@ -163,7 +306,7 @@
     var year = entry.year ? String(entry.year) : "n.d.";
     var title = entry.title || "Untitled";
     var venue = entry.venue || entry.journal || "";
-    var doiPart = entry.doi ? " https://doi.org/" + entry.doi : "";
+    var doiPart = entry.doi ? " " + doiUrl(entry.doi) : "";
 
     if (style === "ieee") {
       return (authorStr ? authorStr + ', "' : '"') + title + '," ' + (venue ? venue + ", " : "") + year + "." + doiPart;
@@ -236,6 +379,7 @@
   var api = {
     escHtml: escHtml,
     normalizeEntry: normalizeEntry,
+    normalizeEntries: normalizeEntries,
     makeCiteKey: makeCiteKey,
     entryToBibtex: entryToBibtex,
     entryToCsl: entryToCsl,
@@ -255,11 +399,14 @@
 
   function copyToClipboard(text, btn, label) {
     if (!text) return;
-    var orig = btn.textContent;
     function flash() {
+      // A second click may come while the first one is still confirmed.
+      if (btn._ookLabel == null) btn._ookLabel = btn.textContent;
+      clearTimeout(btn._ookTimer);
       btn.textContent = label || "Copied!";
-      setTimeout(function () {
-        btn.textContent = orig;
+      btn._ookTimer = setTimeout(function () {
+        btn.textContent = btn._ookLabel;
+        btn._ookLabel = null;
       }, 1500);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -308,7 +455,7 @@
     var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
     var venue = entry.venue || entry.journal || "";
     var doi = String(entry.doi || "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-    var doiHref = doi ? safeHttpUrl("https://doi.org/" + doi.trim()) : "";
+    var doiHref = doiUrl(doi);
     var href = doiHref || safeHttpUrl(entry.url) || safeHttpUrl(entry.oa_pdf_url);
     var titleHtml = href
       ? '<a class="ook-entry-title" href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escHtml(entry.title || "Untitled") + "</a>"
@@ -326,7 +473,7 @@
     var badges = [];
     if (doiHref) {
       badges.push('<a class="ook-badge" href="' + escHtml(doiHref) + '" target="_blank" rel="noopener noreferrer">DOI: ' + escHtml(doi) + '</a>');
-      badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
+      badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + encodeURIComponent(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
     }
     var oaHref = safeHttpUrl(entry.oa_pdf_url);
     if (oaHref) {
@@ -334,7 +481,12 @@
     }
     if (opts.showBibtex) {
       badges.push('<button type="button" class="ook-badge" data-ook-copy-bib="' + escHtml(key) + '">Copy BibTeX</button>');
-      badges.push('<button type="button" class="ook-badge" data-ook-copy-apa="' + escHtml(key) + '">Copy APA</button>');
+      Object.keys(STYLES).forEach(function (style) {
+        badges.push(
+          '<button type="button" class="ook-badge" data-ook-copy-cite="' + escHtml(key) + '" data-ook-style="' + style + '">Copy ' +
+          STYLES[style] + "</button>"
+        );
+      });
     }
 
     var abstractHtml = "";
@@ -342,12 +494,19 @@
       abstractHtml = '<details class="ook-abstract"><summary>Abstract</summary><p>' + escHtml(entry.abstract) + "</p></details>";
     }
 
+    var backlinksHtml = "";
+    if (Array.isArray(entry.backlinks) && entry.backlinks.length) {
+      backlinksHtml = '<span class="ook-backlinks">' + entry.backlinks.map(function (href, i) {
+        return '<a href="' + escHtml(href) + '" title="Jump back to citation ' + (i + 1) + '">&#8617;</a>';
+      }).join("") + "</span>";
+    }
+
     var checked = opts.selectedKeys.has(key) ? " checked" : "";
     return (
       '<li class="ook-entry" id="ookcite-ref-' + escHtml(key) + '" data-ook-key="' + escHtml(key) + '">' +
       '<input type="checkbox" class="ook-select-cb" data-ook-select="' + escHtml(key) + '" aria-label="Select reference"' + checked + ">" +
       '<div class="ook-entry-main">' +
-      titleHtml +
+      titleHtml + backlinksHtml +
       (authorStr ? '<div class="ook-authors">' + escHtml(authorStr) + "</div>" : "") +
       (meta.length ? '<div class="ook-meta">' + meta.join(" &middot; ") + "</div>" : "") +
       (badges.length ? '<div class="ook-badges">' + badges.join("") + "</div>" : "") +
@@ -360,6 +519,11 @@
     entries = entries.map(normalizeEntry);
     var entryMap = Object.create(null);
     entries.forEach(function (e) {
+      // Buttons, checkboxes and BibTeX files find an entry by its key.
+      var key = makeCiteKey(e);
+      for (var i = 0; entryMap[e.cite_key || key]; i++) {
+        e.cite_key = key + (i < 25 ? String.fromCharCode(98 + i) : "-" + (i + 2));
+      }
       entryMap[makeCiteKey(e)] = e;
     });
 
@@ -375,10 +539,10 @@
     var selectedKeys = new Set();
 
     // Compute facet counts
-    var yearCounts = {};
-    var venueCounts = {};
-    var tagCounts = {};
-    var typeCounts = {};
+    var yearCounts = Object.create(null);
+    var venueCounts = Object.create(null);
+    var tagCounts = Object.create(null);
+    var typeCounts = Object.create(null);
     var oaCount = 0;
 
     entries.forEach(function (e) {
@@ -514,8 +678,7 @@
       return visible;
     }
 
-    function renderList() {
-      var visible = filterAndSortEntries(entries, state);
+    function renderStatus(visible) {
       var isFiltered = Boolean(
         state.query || state.year || state.venue || state.tag || state.entryType || state.oaOnly
       );
@@ -527,9 +690,16 @@
         if (selectedKeys.size > 0) msg += " · " + selectedKeys.size + " selected for export";
         statusText.textContent = msg;
       }
+      shell._ookVisible = target;
+    }
+
+    function renderList() {
+      var visible = filterAndSortEntries(entries, state);
+      renderStatus(visible);
 
       if (!visible.length) {
-        bodyEl.innerHTML = '<div class="ook-empty">No references match the current filters.</div>';
+        bodyEl.innerHTML = '<div class="ook-empty">' +
+          (entries.length ? "No references match the current filters." : "No references.") + "</div>";
         return;
       }
 
@@ -567,7 +737,6 @@
           visible.map(function (e) { return renderEntryCard(e, renderOpts); }).join("") +
           "</ul>";
       }
-      shell._ookVisible = target;
     }
 
     var searchInput = controlsEl.querySelector(".ook-search");
@@ -654,7 +823,8 @@
       var key = cb.getAttribute("data-ook-select");
       if (cb.checked) selectedKeys.add(key);
       else selectedKeys.delete(key);
-      renderList();
+      // Drawing the list again would take the focus from the checkbox.
+      renderStatus(filterAndSortEntries(entries, state));
     });
 
     bodyEl.addEventListener("click", function (ev) {
@@ -664,10 +834,11 @@
         if (entry) copyToClipboard(entryToBibtex(entry), bibBtn, "Copied BibTeX!");
         return;
       }
-      var apaBtn = ev.target.closest("[data-ook-copy-apa]");
-      if (apaBtn) {
-        var entry2 = entryMap[apaBtn.getAttribute("data-ook-copy-apa")];
-        if (entry2) copyToClipboard(formatCitation(entry2, "apa"), apaBtn, "Copied APA!");
+      var citeBtn = ev.target.closest("[data-ook-copy-cite]");
+      if (citeBtn) {
+        var cited = entryMap[citeBtn.getAttribute("data-ook-copy-cite")];
+        var style = citeBtn.getAttribute("data-ook-style");
+        if (cited) copyToClipboard(formatCitation(cited, style), citeBtn, "Copied " + STYLES[style] + "!");
       }
     });
 
@@ -717,6 +888,8 @@
     if (!hash || hash.indexOf("#ookcite-ref-") !== 0) return;
     var el = document.getElementById(hash.slice(1));
     if (!el) return;
+    // The list was drawn after the browser had looked for the target.
+    if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
     el.classList.add("is-highlighted");
     setTimeout(function () {
       el.classList.remove("is-highlighted");
@@ -748,7 +921,7 @@
     if (jsonScript) {
       try {
         var parsed = JSON.parse(jsonScript.textContent || "[]");
-        if (Array.isArray(parsed) && parsed.length) {
+        if (Array.isArray(parsed)) {
           mountRichWidget(shell, parsed, opts);
           return;
         }
@@ -804,12 +977,25 @@
 
     wireInlinePopovers();
     window.addEventListener("hashchange", highlightHashRef);
+    bootShells();
     highlightHashRef();
 
-    var shells = document.querySelectorAll(".ookcite-shell");
+    // Sites that load the next page into this one (Material for MkDocs,
+    // VitePress, Docusaurus) bring new lists without a new document.
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(function (records) {
+        var added = records.some(function (record) { return record.addedNodes.length > 0; });
+        if (added && document.querySelector(".ookcite-shell:not([data-ook-booted])")) bootShells();
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function bootShells() {
+    var shells = document.querySelectorAll(".ookcite-shell:not([data-ook-booted])");
     Array.prototype.forEach.call(shells, function (shell) {
-      var insideComponent = Boolean(shell.closest("ookcite-collection"));
-      if (insideComponent) {
+      if (shell.closest("ookcite-collection")) {
+        if (shell._ookWaits) return;
+        shell._ookWaits = true;
         setTimeout(function () {
           bootShell(shell);
         }, 700);

@@ -9,20 +9,19 @@ end
 module Jekyll
   module OokCite
     if defined?(::Liquid::Tag)
-      class CollectionTag < ::Liquid::Tag
+      # What both tags need: the collection, and where its BibTeX file will be.
+      class BaseTag < ::Liquid::Tag
         def initialize(tag_name, markup, tokens)
           super
           @opts = Renderer.parse_args(markup)
         end
 
-        def render(context)
+        def load(context)
           site = context.registers[:site]
           cfg = (site && site.config["ookcite"]) || {}
-          collections = cfg["collections"] || {}
           raw = @opts["token"].to_s
-          token = Client.validate_token(collections[raw] || raw)
+          token = Client.validate_token((cfg["collections"] || {})[raw] || raw)
           api_base = cfg["api_base"] || DEFAULT_API_BASE
-          app_base = cfg["app_base"] || DEFAULT_APP_BASE
           payload, bib = Client.fetch_bundle(
             token,
             api_base: api_base,
@@ -30,38 +29,27 @@ module Jekyll
             ttl: (cfg["cache_ttl"] || 3600).to_i,
             offline: cfg["offline"] == true
           )
-          if site
-            site.data["ookcite_bibs"] ||= {}
-            site.data["ookcite_bibs"][token] = bib unless bib.empty?
+          urls = { api_base: api_base, app_base: cfg["app_base"] || DEFAULT_APP_BASE }
+          if site && !bib.empty?
+            # The generator writes these files after the pages.
+            (site.data["ookcite_bibs"] ||= {})[token] = bib
+            urls[:bib_href] = "#{site.config['baseurl'].to_s.chomp('/')}/assets/ookcite/#{token}.bib"
           end
-          bib_href = bib.empty? ? nil : "/assets/ookcite/#{token}.bib"
-          Renderer.render_collection(token, payload, opts: @opts, api_base: api_base, app_base: app_base, bib_href: bib_href)
+          [token, payload, bib, urls]
         end
       end
 
-      class BibTag < ::Liquid::Tag
-        def initialize(tag_name, markup, tokens)
-          super
-          @opts = Renderer.parse_args(markup)
-        end
-
+      class CollectionTag < BaseTag
         def render(context)
-          site = context.registers[:site]
-          cfg = (site && site.config["ookcite"]) || {}
-          collections = cfg["collections"] || {}
-          raw = @opts["token"].to_s
-          token = Client.validate_token(collections[raw] || raw)
-          api_base = cfg["api_base"] || DEFAULT_API_BASE
-          app_base = cfg["app_base"] || DEFAULT_APP_BASE
-          _payload, bib = Client.fetch_bundle(
-            token,
-            api_base: api_base,
-            cache_dir: cfg["cache_dir"] || ".ookcite_cache",
-            ttl: (cfg["cache_ttl"] || 3600).to_i,
-            offline: cfg["offline"] == true
-          )
-          bib_href = bib.empty? ? nil : "/assets/ookcite/#{token}.bib"
-          Renderer.render_bib(token, bib, opts: @opts, app_base: app_base, bib_href: bib_href)
+          token, payload, _bib, urls = load(context)
+          Renderer.render_collection(token, payload, opts: @opts, **urls)
+        end
+      end
+
+      class BibTag < BaseTag
+        def render(context)
+          token, _payload, bib, urls = load(context)
+          Renderer.render_bib(token, bib, opts: @opts, **urls)
         end
       end
 

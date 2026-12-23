@@ -1,0 +1,37 @@
+{{- /* Read one author: the name to display, and its parts. */ -}}
+{{- $family := "" -}}
+{{- $given := "" -}}
+{{- $literal := "" -}}
+{{- $name := . -}}
+{{- if reflect.IsMap . -}}
+  {{- $family = partial "ookcite/text.html" (or .family .last) -}}
+  {{- $given = partial "ookcite/text.html" (or .given .first) -}}
+  {{- if not (and $family $given) -}}
+    {{- $literal = or $family $given (partial "ookcite/text.html" .literal) -}}
+  {{- end -}}
+  {{- $name = or .name .full_name -}}
+{{- end -}}
+{{- $name = partial "ookcite/text.html" $name -}}
+{{- $out := dict -}}
+{{- if and $family $given (not $literal) -}}
+  {{- $out = dict "name" (printf "%s %s" $given $family) "parts" (dict "family" $family "given" $given) -}}
+{{- else if $literal -}}
+  {{- $out = dict "name" $literal "parts" (dict "literal" $literal) -}}
+{{- else if $name -}}
+  {{- $family = "" -}}
+  {{- $given = "" -}}
+  {{- if in $name "," -}}
+    {{- $family = index (split $name ",") 0 | strings.TrimSpace -}}
+    {{- $given = delimit (after 1 (split $name ",")) "," | strings.TrimSpace -}}
+  {{- else if findRE `\s` $name -}}
+    {{- $family = replaceRE `(?s)^.*\s` "" $name -}}
+    {{- $given = replaceRE `\s+\S+$` "" $name -}}
+    {{- $given = replaceRE `\s+` " " $given -}}
+  {{- end -}}
+  {{- $parts := dict "literal" $name -}}
+  {{- if and $family $given -}}
+    {{- $parts = dict "family" $family "given" $given -}}
+  {{- end -}}
+  {{- $out = dict "name" $name "parts" $parts -}}
+{{- end -}}
+{{- return $out -}}

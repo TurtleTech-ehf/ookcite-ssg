@@ -5,7 +5,8 @@
 
 =quarto-ookcite= is a Quarto Lua shortcode extension under
 =_extensions/ookcite/= providing ={{< ookcite-collection >}}= and
-={{< ookcite-bib >}}= with HTML faceted UI injection and LaTeX fallback.
+={{< ookcite-bib >}}= with the faceted list in HTML,
+and a link plus a code block in PDF, Word, Typst and EPUB.
 
 * Installation
 

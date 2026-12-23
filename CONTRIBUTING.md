@@ -15,6 +15,29 @@ cog check --from-latest-tag --ignore-merge-commits
 
 4. Releases merge `develop -> main` (`--no-ff`) and cut annotated SemVer tags (`vX.Y.Z`) via `cog bump --auto`.
 
+## Tests
+
+`tests/` builds a site with every generator from the same records and compares the pages. It needs Hugo, Jekyll, pandoc, Emacs, TeX Live and:
+
+```bash
+pip install pytest mkdocs shibuya -e packages/sphinx-ookcite -e packages/mkdocs-ookcite
+python3 -m pytest tests
+```
+
+Each package has tests of its own:
+
+```bash
+(cd packages/sphinx-ookcite && python3 -m pytest)
+(cd packages/mkdocs-ookcite && python3 -m pytest)
+(cd packages/core && npm install --no-package-lock && npm test)
+(cd packages/js-ssg && npm test)
+for file in packages/jekyll-ookcite/test/*.rb; do ruby "$file"; done
+for file in packages/wordpress-ookcite/tests/*.php; do php "$file"; done
+(cd packages/quarto-ookcite && lua5.4 test/test_lua.lua && pandoc lua test/test_shared.lua && pandoc lua test/test_formats.lua)
+```
+
+`packages/core` holds the browser script, the stylesheet and `python/records.py`. Edit them there and run `python3 scripts/sync_assets.py`; a test fails when a copy differs. A new record shape goes into `tests/shared`, so that every plugin has to read it.
+
 ## Pull Request Checklist
 
 Before requesting review, self-review your full `git diff` against our five technical review axes:

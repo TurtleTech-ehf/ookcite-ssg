@@ -7,6 +7,12 @@
 JSON and =.bib= prefetch, local caching, static =assets/ookcite/<alias>.bib=
 generation, and the shared SOTA faceted bibliography UI.
 
+* Installation
+
+#+begin_src bash
+pip install "mkdocs-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg#subdirectory=packages/mkdocs-ookcite"
+#+end_src
+
 * Configuration
 
 #+begin_src yaml

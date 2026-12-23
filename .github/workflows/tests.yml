@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua and pandoc
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.4 pandoc
+      - name: Browser script
+        run: npm install --no-package-lock && npm test
+        working-directory: packages/core
+      - name: JavaScript package
+        run: npm test
+        working-directory: packages/js-ssg
+      - name: Jekyll plugin
+        run: |
+          for file in packages/jekyll-ookcite/test/*.rb; do ruby "$file"; done
+      - name: WordPress plugin
+        run: |
+          for file in packages/wordpress-ookcite/tests/*.php; do php "$file"; done
+      - name: Quarto extension
+        run: |
+          lua5.4 test/test_lua.lua
+          pandoc lua test/test_shared.lua
+          pandoc lua test/test_formats.lua
+        working-directory: packages/quarto-ookcite
+
+  sites:
+    name: Sites of every generator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HUGO_VERSION: 0.146.0
+      HUGO_SHA256: c3d9665182d4f70bda0eeb2d2fda72acb106faaec2a3d09586cbf414b5c66fba
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version of the Sphinx extension comes from the tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Emacs, pandoc and TeX Live
+        run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          emacs-nox pandoc latexmk tex-gyre texlive-latex-base texlive-latex-recommended
+          texlive-latex-extra texlive-fonts-recommended texlive-bibtex-extra
+      - name: Install Hugo
+        run: |
+          curl -fsSL -o /tmp/hugo.tar.gz "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz"
+          echo "${HUGO_SHA256}  /tmp/hugo.tar.gz" | sha256sum --check
+          sudo tar -xzf /tmp/hugo.tar.gz -C /usr/local/bin hugo
+      - name: Install Jekyll
+        run: sudo gem install --no-document jekyll -v 4.4.1
+      - name: Install the Python packages
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install pytest mkdocs pyyaml "ruff>=0.9" -r docs/requirements.txt -e packages/sphinx-ookcite -e packages/mkdocs-ookcite
+          echo /tmp/venv/bin >> "$GITHUB_PATH"
+      - name: Lint
+        run: ruff check packages tests
+      - name: Sphinx extension
+        run: python3 -m pytest
+        working-directory: packages/sphinx-ookcite
+      - name: MkDocs plugin
+        run: python3 -m pytest
+        working-directory: packages/mkdocs-ookcite
+      - name: All generators
+        run: python3 -m pytest tests

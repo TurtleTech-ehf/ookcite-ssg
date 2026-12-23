@@ -1,0 +1,43 @@
+{
+  "name": "Older and foreign record shapes",
+  "entries": [
+    {
+      "cite_key": "goswami2026",
+      "title": "  Flat Record  ",
+      "authors": ["Rohit Goswami", "Jónsson, Hannes", "Plato"],
+      "year": 2026,
+      "venue": "JOSS",
+      "doi": "https://doi.org/10.21105/joss.00001",
+      "pdf_url": "https://example.org/paper.pdf",
+      "abstract": "Short.",
+      "tags": ["a", "b"]
+    },
+    {
+      "metadata": {
+        "title": "Authors in One String",
+        "authors": "Ada Lovelace and Babbage, Charles; Mary Somerville",
+        "issued": { "date-parts": [[1843, 9]] },
+        "entry_type": { "Other": "Software" },
+        "container_title": "Scientific Memoirs",
+        "publisher": "Taylor",
+        "keywords": "engines, notes",
+        "doi": "doi:10.1000/182"
+      }
+    },
+    {
+      "tags": ["outer"],
+      "metadata": {
+        "title": null,
+        "authors": [{ "literal": "OokCite Consortium" }, { "name": "Grace Hopper" }, {}, null],
+        "date": "2011-05-04",
+        "journal": "",
+        "booktitle": "Proceedings",
+        "number": 7,
+        "tags": ["inner"]
+      }
+    },
+    {
+      "metadata": { "title": "No Date", "authors": null, "date": {}, "year": "", "doi": null, "entry_type": null }
+    }
+  ]
+}

@@ -25,7 +25,7 @@ browser engine (=packages/core=) for faceted filtering, client-side subset
    :collapsed: true
 
 .. ookcite-cite::
-   :cff: ../../packages/sphinx-ookcite/CITATION.cff
+   :cff: CITATION.cff
    :collection: antics
 
 #+end_export

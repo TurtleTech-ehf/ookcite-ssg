@@ -1,0 +1,99 @@
+[
+ {
+  "cite_key": "notation",
+  "title": "^^5cinput^^7b/etc/passwd^^7d",
+  "authors": [
+   "Smith and Sons",
+   "Ada King and Lovelace"
+  ],
+  "names": [
+   {
+    "literal": "Smith and Sons"
+   },
+   {
+    "family": "King and Lovelace",
+    "given": "Ada"
+   }
+  ],
+  "year": 2025,
+  "venue": "",
+  "doi": "",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "special_key",
+  "title": "100% of $x_1$ & #2 ~ {DNA} \\alpha",
+  "authors": [
+   "Sayam Sen Gupta",
+   "Plato"
+  ],
+  "names": [
+   {
+    "family": "Sen Gupta",
+    "given": "Sayam"
+   },
+   {
+    "literal": "Plato"
+   }
+  ],
+  "year": 2024,
+  "venue": "Science & Engineering",
+  "doi": "10.1007/978-3-030-01569-5_7",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "3#",
+  "issue": "3&4",
+  "pages": "1–9",
+  "tags": []
+ },
+ {
+  "cite_key": "x\n}\n@preamble{{y}}",
+  "title": "T}}\n}\n@preamble{{\\immediate\\write18{id}}}\n@misc{a, title={{Z",
+  "authors": [
+   "Ann\n}\n@preamble{{\\input{/etc/passwd}}}"
+  ],
+  "names": [
+   {
+    "family": "@preamble{{\\input{/etc/passwd}}}",
+    "given": "Ann }"
+   }
+  ],
+  "year": 2023,
+  "venue": "",
+  "doi": "",
+  "url": "https://example.org/~a/b%20c}%\n@x?d_e=1&f=2#g",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "@preamble",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "thesis",
+  "title": "[Letter] to the editor",
+  "authors": [],
+  "names": [],
+  "year": 2022,
+  "venue": "Princeton University",
+  "doi": "",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "thesis",
+  "volume": "",
+  "issue": "",
+  "pages": "12-15, 20",
+  "tags": []
+ }
+]

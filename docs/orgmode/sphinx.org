@@ -16,6 +16,12 @@ reStructuredText, Org-mode via =ox-rst=, and MyST Markdown):
 - Resolved inline citations (=:ookcite:`key`=) with hover popovers and
   anchor links, plus structured LaTeX, EPUB, and plain-text output.
 
+* Installation
+
+#+begin_src bash
+pip install "sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg#subdirectory=packages/sphinx-ookcite"
+#+end_src
+
 * Configuration
 
 #+begin_src python
@@ -42,6 +48,8 @@ ookcite_emit_jsonld = True
    :title: Cited References
 
 .. ookcite-cite::
-   :cff: ../../CITATION.cff
+   :cff: CITATION.cff
    :collection: refs
 #+end_src
+
+=:cff:= names a file inside the source directory.

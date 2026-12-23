@@ -1,0 +1,99 @@
+[
+ {
+  "cite_key": "open",
+  "title": "<!--<script>",
+  "authors": [
+   "A. <!--<script>"
+  ],
+  "names": [
+   {
+    "family": "<!--<script>",
+    "given": "A."
+   }
+  ],
+  "year": 2024,
+  "venue": "<!--<script>",
+  "doi": "",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "<!--<script>",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": [
+   "<!--<script>"
+  ]
+ },
+ {
+  "cite_key": "close",
+  "title": "</script><img src=x onerror=alert(1)>",
+  "authors": [
+   "\"><svg/onload=alert(1)>"
+  ],
+  "names": [
+   {
+    "literal": "\"><svg/onload=alert(1)>"
+   }
+  ],
+  "year": 2023,
+  "venue": "' onmouseover='alert(1)",
+  "doi": "",
+  "url": "javascript:alert(1)",
+  "oa_pdf_url": "data:text/html,<script>alert(1)</script>",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "markup",
+  "title": "Entities &lt;b&gt; &amp; <b>bold</b> {{ 7*7 }} {% raw %} ]]>",
+  "authors": [
+   "*em* _em_ [x](javascript:alert(1))"
+  ],
+  "names": [
+   {
+    "family": "[x](javascript:alert(1))",
+    "given": "*em* _em_"
+   }
+  ],
+  "year": 2022,
+  "venue": "",
+  "doi": "10.1002/(SICI)1097-4636(199823)43:3<338::AID-JBM16>3.0.CO;2-B",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "\"><b>key</b>",
+  "title": "Two\n\n    lines \u2028 and `code`",
+  "authors": [
+   "\\input{x} O'Neil\""
+  ],
+  "names": [
+   {
+    "family": "O'Neil\"",
+    "given": "\\input{x}"
+   }
+  ],
+  "year": 2021,
+  "venue": "",
+  "doi": "10.1000/a?b#c&d=\"e\"%20f",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ }
+]

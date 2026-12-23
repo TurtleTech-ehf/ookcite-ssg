@@ -1,6 +1,6 @@
 # quarto-ookcite
 
-Quarto extension for [OokCite](https://ookcite.turtletech.us/) providing build-time collection prefetch, SOTA faceted HTML filtering, canonical `.bib` viewers, and LaTeX link fallback.
+Quarto extension for [OokCite](https://ookcite.turtletech.us/) providing build-time collection prefetch, SOTA faceted HTML filtering, canonical `.bib` viewers, and a link plus a code block in PDF, Word, Typst and EPUB.
 
 ## Install
 
@@ -15,3 +15,5 @@ quarto add TurtleTech-ehf/ookcite-ssg/packages/quarto-ookcite
 
 {{< ookcite-bib y5LhzzlOEYdo >}}
 ```
+
+`ookcite-collection` takes `title`, `group`, `search`, `facets` and `limit`; both take `api-base` and `app-base`.
