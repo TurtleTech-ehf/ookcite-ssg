@@ -83,6 +83,12 @@ html.dark .ookcite-bib-block,
   min-width: 0;
 }
 
+/* WordPress uses a heading here; the number of entries stays next to it. */
+h3.ook-title {
+  display: inline;
+  margin: 0;
+}
+
 .ook-title,
 .ook-card-title {
   font-weight: 650;
