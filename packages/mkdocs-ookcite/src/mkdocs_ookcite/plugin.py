@@ -6,6 +6,7 @@ import re
 import shutil
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from mkdocs.config import config_options
 from mkdocs.plugins import BasePlugin
@@ -90,7 +91,7 @@ class OokCitePlugin(BasePlugin):
 
             raw_tok = opts.get("token", "")
             alias, token, payload, bib = self._resolve_and_fetch(raw_tok)
-            static_bib_href = f"{prefix}assets/ookcite/{alias}.bib"
+            static_bib_href = f"{prefix}assets/ookcite/{quote(alias)}.bib"
             if kind == "ookcite-bib":
                 return render_bib_html(
                     token,

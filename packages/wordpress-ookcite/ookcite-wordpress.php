@@ -261,6 +261,14 @@ function ookcite_wp_read_year( $value ): ?int {
 }
 
 /**
+ * Link to a DOI. Older DOIs contain characters such as "<", "#" and "?".
+ */
+function ookcite_wp_doi_url( string $doi ): string {
+	$path = str_replace( array( '%2F', '%3A', '%28', '%29', '%3B' ), array( '/', ':', '(', ')', ';' ), rawurlencode( $doi ) );
+	return 'https://doi.org/' . preg_replace( '/%25([0-9A-Fa-f]{2})/', '%$1', $path );
+}
+
+/**
  * Convert an OokCite API entry into the normalized payload expected by ookcite-ssg.js.
  *
  * The rules are those of packages/core/python/records.py; tests/shared holds
@@ -363,7 +371,7 @@ function ookcite_wp_render_jsonld( array $entries ): string {
 			);
 		}
 		if ( ! empty( $item['doi'] ) ) {
-			$node['sameAs'] = 'https://doi.org/' . $item['doi'];
+			$node['sameAs'] = ookcite_wp_doi_url( $item['doi'] );
 		} elseif ( ! empty( $item['url'] ) ) {
 			$node['url'] = $item['url'];
 		}
@@ -497,8 +505,8 @@ function ookcite_wp_render_collection( array $atts ): string {
 	foreach ( $entries as $item ) {
 		$href = '';
 		if ( '' !== $item['doi'] ) {
-			$href = 'https://doi.org/' . $item['doi'];
-		} elseif ( '' !== $item['url'] ) {
+			$href = ookcite_wp_doi_url( $item['doi'] );
+		} elseif ( preg_match( '#^https?://#i', $item['url'] ) ) {
 			$href = $item['url'];
 		}
 		$title_html = '' !== $href

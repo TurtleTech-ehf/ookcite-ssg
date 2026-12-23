@@ -20,7 +20,7 @@ class Api:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         parts = self.path.strip("/").split("/")
         name = parts[3].removeprefix("shared-") if len(parts) > 3 else ""
         suffix = ".bib" if parts[-1] == "export.bib" else ".json"

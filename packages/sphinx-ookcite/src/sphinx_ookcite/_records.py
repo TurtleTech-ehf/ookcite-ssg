@@ -1,4 +1,4 @@
-"""Normalize entries of the public OokCite API for the Python plugins.
+"""Read entries of the public OokCite API and write them into HTML safely.
 
 This file is shared: edit ``packages/core/python/records.py`` and run
 ``scripts/sync_assets.py``. The browser script, the Ruby, PHP and Lua plugins
@@ -8,8 +8,10 @@ records that every one of them has to read the same way.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
+from urllib.parse import quote
 
 _YEAR_RE = re.compile(r"(?<!\d)[12]\d{3}(?!\d)")
 _DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
@@ -132,3 +134,27 @@ def normalize_records(payload: Any) -> list[dict[str, Any]]:
         return []
     raw = payload.get("entries") or payload.get("items")
     return [normalize_record(item) for item in raw or [] if isinstance(item, dict)]
+
+
+def script_json(data: Any) -> str:
+    """Write JSON for a ``<script>`` element.
+
+    The text of a script element ends at ``</script`` and, after ``<!--<script``,
+    not even there. Without a "<" neither can happen. The escapes also keep the
+    JSON valid in XHTML, which EPUB uses.
+    """
+    text = json.dumps(data, ensure_ascii=False)
+    for char in "<>&\u2028\u2029":
+        text = text.replace(char, f"\\u{ord(char):04x}")
+    return text
+
+
+def doi_url(doi: str) -> str:
+    """Link to a DOI. Older DOIs contain characters such as "<", "#" and "?"."""
+    path = quote(doi, safe=";,/:@&=+$-_.!~*'()%")
+    return "https://doi.org/" + re.sub(r"%(?![0-9A-Fa-f]{2})", "%25", path)
+
+
+def query_value(value: str) -> str:
+    """Quote a value for the query part of a URL."""
+    return quote(value, safe="")

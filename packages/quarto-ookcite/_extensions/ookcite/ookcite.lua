@@ -4,11 +4,16 @@ local DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
 local DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
 
 local function esc_html(s)
-  return tostring(s or "")
-    :gsub("&", "&amp;")
-    :gsub("<", "&lt;")
-    :gsub(">", "&gt;")
-    :gsub('"', "&quot;")
+  return (tostring(s or ""):gsub("[&<>\"']", {
+    ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;", ["'"] = "&#39;",
+  }))
+end
+
+-- Without a "<" the text can neither end the script element nor, with
+-- "<!--<script>", hide the rest of the page in it.
+local function script_json(data)
+  local json = pandoc.json.encode(data)
+  return (json:gsub("[<>&]", { ["<"] = "\\u003c", [">"] = "\\u003e", ["&"] = "\\u0026" }))
 end
 
 local function validate_token(raw)
@@ -233,7 +238,7 @@ local function render_collection_html(token, kwargs)
             .. '</div></li>'
         end
         body_html = '<ul class="ook-list">' .. table.concat(items) .. '</ul>'
-        data_script = '<script type="application/json" data-ook-data="1">' .. pandoc.json.encode(entries):gsub("</", "<\\/") .. '</script>'
+        data_script = '<script type="application/json" data-ook-data="1">' .. script_json(entries) .. '</script>'
       end
     end
   end

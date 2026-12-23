@@ -6,7 +6,20 @@ export function esc(val) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    // The result may go through Markdown, where a blank line ends an HTML block.
+    .replace(/\r/g, "&#13;")
+    .replace(/\n/g, "&#10;");
+}
+
+// Without a "<" the text can neither end the script element nor, with
+// "<!--<script>", hide the rest of the page in it.
+function scriptJson(data) {
+  return JSON.stringify(data).replace(
+    /[<>&\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
 }
 
 export function normalizeEntries(payload) {
@@ -30,8 +43,8 @@ export function renderCollectionHtml({
   const group = opts.group || "year";
   const facets = String(opts.facets ?? "true") !== "false";
   const search = String(opts.search ?? "true") !== "false";
-  const sharedUrl = `${appBase.replace(/\/$/, "")}/shared/${esc(token)}`;
-  const exportUrl = bibHref || `${apiBase.replace(/\/$/, "")}/api/v1/shared/${esc(token)}/export.bib`;
+  const sharedUrl = esc(`${appBase.replace(/\/$/, "")}/shared/${token}`);
+  const exportUrl = bibHref || `${apiBase.replace(/\/$/, "")}/api/v1/shared/${token}/export.bib`;
 
   const body = entries.length
     ? `<ul class="ook-list">${entries
@@ -49,10 +62,7 @@ export function renderCollectionHtml({
     : `<div class="ook-empty">Loading references from <a href="${sharedUrl}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>`;
 
   const jsonTag = entries.length
-    ? `<script type="application/json" data-ook-data="1">${JSON.stringify(entries).replace(
-        /<\//g,
-        "<\\/"
-      )}</script>`
+    ? `<script type="application/json" data-ook-data="1">${scriptJson(entries)}</script>`
     : "";
 
   return `<div class="ookcite-widget ookcite-widget--rich">
@@ -67,8 +77,7 @@ export function renderCollectionHtml({
       </div>
     </div>
     <div class="ook-controls"></div>
-    <div class="ook-body">${body}</div>
-    ${jsonTag}
+    <div class="ook-body">${body}</div>${jsonTag}
     <div class="ook-footer"><span>Filter or select entries to export .bib / CSL-JSON</span><span>Powered by <a href="${esc(appBase.replace(/\/$/, ""))}/" target="_blank" rel="noopener">OokCite</a></span></div>
   </div>
 </div>`;
@@ -84,8 +93,8 @@ export function renderBibHtml({
 }) {
   const title = opts.title || `BibTeX (${token})`;
   const openAttr = String(opts.collapsed || "false") === "true" ? "" : " open";
-  const sharedUrl = `${appBase.replace(/\/$/, "")}/shared/${esc(token)}`;
-  const exportUrl = bibHref || `${apiBase.replace(/\/$/, "")}/api/v1/shared/${esc(token)}/export.bib`;
+  const sharedUrl = esc(`${appBase.replace(/\/$/, "")}/shared/${token}`);
+  const exportUrl = bibHref || `${apiBase.replace(/\/$/, "")}/api/v1/shared/${token}/export.bib`;
   return `<div class="ookcite-bib-block">
   <div class="ook-bib-head">
     <span class="ook-title">${esc(title)}</span>

@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ._records import doi_url
+
 
 @dataclass(frozen=True)
 class CitationMeta:
@@ -59,7 +61,7 @@ class CitationMeta:
         if self.version:
             obj["version"] = self.version
         if self.doi:
-            obj["identifier"] = f"https://doi.org/{self.doi}"
+            obj["identifier"] = doi_url(self.doi)
         if self.url:
             obj["url"] = self.url
         return obj

@@ -25,7 +25,7 @@ local function assert_same(actual, expected, where)
   end
 end
 
-for _, name in ipairs({ "antics", "mixed", "shapes" }) do
+for _, name in ipairs({ "antics", "mixed", "shapes", "hostile" }) do
   local payload = read("collections", name)
   local expected = pandoc.json.decode(read("expected", name), false)
   pandoc.mediabag.fetch = function(_url)
@@ -33,6 +33,7 @@ for _, name in ipairs({ "antics", "mixed", "shapes" }) do
   end
   local html = ext.render_collection_html("DemoTok123", {})
   local data = html:match('data%-ook%-data="1">(.-)</script>')
+  assert(not data:find("<", 1, true), name .. ": < in script data")
   assert_same(pandoc.json.decode(data, false), expected, name .. " page data")
   for _, entry in ipairs(expected) do
     local title = ext.esc_html(entry.title)

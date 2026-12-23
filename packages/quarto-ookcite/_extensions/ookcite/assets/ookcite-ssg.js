@@ -7,7 +7,20 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Older DOIs contain characters such as "<", "#" and "?".
+  function doiUrl(value) {
+    var doi = String(value || "").trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+    if (!doi) return "";
+    try {
+      return safeHttpUrl("https://doi.org/" + encodeURI(doi)
+        .replace(/%25([0-9A-F]{2})/gi, "%$1").replace(/#/g, "%23").replace(/\?/g, "%3F"));
+    } catch (_err) {
+      return "";
+    }
   }
 
   function text(value) {
@@ -259,7 +272,7 @@
     var year = entry.year ? String(entry.year) : "n.d.";
     var title = entry.title || "Untitled";
     var venue = entry.venue || entry.journal || "";
-    var doiPart = entry.doi ? " https://doi.org/" + entry.doi : "";
+    var doiPart = entry.doi ? " " + doiUrl(entry.doi) : "";
 
     if (style === "ieee") {
       return (authorStr ? authorStr + ', "' : '"') + title + '," ' + (venue ? venue + ", " : "") + year + "." + doiPart;
@@ -405,7 +418,7 @@
     var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
     var venue = entry.venue || entry.journal || "";
     var doi = String(entry.doi || "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-    var doiHref = doi ? safeHttpUrl("https://doi.org/" + doi.trim()) : "";
+    var doiHref = doiUrl(doi);
     var href = doiHref || safeHttpUrl(entry.url) || safeHttpUrl(entry.oa_pdf_url);
     var titleHtml = href
       ? '<a class="ook-entry-title" href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escHtml(entry.title || "Untitled") + "</a>"
@@ -423,7 +436,7 @@
     var badges = [];
     if (doiHref) {
       badges.push('<a class="ook-badge" href="' + escHtml(doiHref) + '" target="_blank" rel="noopener noreferrer">DOI: ' + escHtml(doi) + '</a>');
-      badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + escHtml(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
+      badges.push('<a class="ook-badge ook-badge--ook" href="' + escHtml(opts.appBase) + "/app?q=" + encodeURIComponent(doi) + '" target="_blank" rel="noopener noreferrer">OokCite</a>');
     }
     var oaHref = safeHttpUrl(entry.oa_pdf_url);
     if (oaHref) {

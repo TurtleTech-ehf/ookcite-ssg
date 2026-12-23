@@ -30,3 +30,11 @@ def test_collection(tmp_path: Path, api, name: str) -> None:
     site = build(tmp_path, api, f"```ookcite-collection\ntoken: {api.token(name)}\n```")
     html = (site / "index.html").read_text(encoding="utf-8")
     assert_reads_like(html, page_data(html), load_expected(name))
+
+
+def test_card_links_quote_the_doi(tmp_path: Path, api) -> None:
+    doi = "10.1002/(SICI)1097-4636(199823)43:3<338::AID-JBM16>3.0.CO;2-B"
+    site = build(tmp_path, api, f"```ookcite-cite\ntitle: T\ndoi: {doi}\n```")
+    html = (site / "index.html").read_text(encoding="utf-8")
+    assert 'href="https://doi.org/10.1002/(SICI)1097-4636(199823)43:3%3C338::AID-JBM16%3E' in html
+    assert "/app?q=10.1002%2F%28SICI%29" in html

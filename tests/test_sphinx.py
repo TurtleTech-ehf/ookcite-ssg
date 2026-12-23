@@ -36,3 +36,29 @@ def test_collection(tmp_path: Path, api, name: str) -> None:
     for record, wanted in zip(records, expected, strict=True):
         wanted["cite_key"] = wanted["cite_key"] or record["cite_key"]
     assert_reads_like(html, records, expected)
+
+
+SICI = "10.1002/(SICI)1097-4636(199823)43:3<338::AID-JBM16>3.0.CO;2-B"
+SICI_PATH = "10.1002/(SICI)1097-4636(199823)43:3%3C338::AID-JBM16%3E3.0.CO;2-B"
+
+
+def test_links_quote_dois_and_query_values(tmp_path: Path, api) -> None:
+    out = build(
+        tmp_path,
+        api,
+        f":ookcite:`10.1000/a?b#c&d` :ookcite:`two words & more`\n\n"
+        f".. ookcite-cite::\n   :title: T\n   :doi: {SICI}\n\n"
+        f".. ookcite-collection:: {api.token('hostile')}\n   :mode: iframe\n   :accent: #0d9488\n\n"
+        f".. ookcite-collection:: {api.token('hostile')}\n",
+    )
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="https://doi.org/10.1000/a%3Fb%23c&amp;d"' in html
+    assert "/app?q=two%20words%20%26%20more" in html
+    # The card, the title and the badge of the entry.
+    assert html.count(f'href="https://doi.org/{SICI_PATH}"') == 3
+    assert "accent=%230d9488" in html
+
+
+def test_accent_cannot_add_declarations(tmp_path: Path, api) -> None:
+    with pytest.raises(subprocess.CalledProcessError):
+        build(tmp_path, api, ".. ookcite-collection:: Tok123456\n   :accent: red;position:fixed")

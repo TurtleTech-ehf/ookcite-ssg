@@ -6,7 +6,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 require_once __DIR__ . '/../ookcite-wordpress.php';
 
 $shared = __DIR__ . '/../../../tests/shared';
-foreach ( array( 'antics', 'mixed', 'shapes' ) as $name ) {
+foreach ( array( 'antics', 'mixed', 'shapes', 'hostile' ) as $name ) {
 	$payload  = json_decode( (string) file_get_contents( "{$shared}/collections/{$name}.json" ), true );
 	$expected = json_decode( (string) file_get_contents( "{$shared}/expected/{$name}.json" ), true );
 	$entries  = array_map( 'ookcite_wp_normalize_entry', $payload['entries'] );
@@ -26,3 +26,17 @@ foreach ( array( 'antics', 'mixed', 'shapes' ) as $name ) {
 }
 
 echo "wordpress-ookcite shared records passed!\n";
+
+// Only web addresses become links, and DOIs are quoted.
+$hostile = json_decode( (string) file_get_contents( "{$shared}/collections/hostile.json" ), true );
+function get_transient( string $key ) {
+	return 0 === strpos( $key, 'ookcite_col_' ) ? $GLOBALS['hostile'] : false;
+}
+$html = ookcite_wp_render_collection( array( 'token' => 'shared-hostile' ) );
+foreach ( array( 'href="javascript:' => false, 'href="https://doi.org/10.1000/a%3Fb%23c%26d%3D%22e%22%20f"' => true ) as $needle => $wanted ) {
+	if ( $wanted !== ( false !== strpos( $html, $needle ) ) ) {
+		fwrite( STDERR, "FAIL: links of hostile records: {$needle}\n" );
+		exit( 1 );
+	}
+}
+echo "wordpress-ookcite links passed!\n";

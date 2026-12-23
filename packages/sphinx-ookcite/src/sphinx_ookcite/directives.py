@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -42,6 +43,14 @@ def _parse_bool(argument: str | None) -> bool:
 
 def _choice(allowed: tuple[str, ...]) -> Any:
     return lambda arg: directives.choice(arg, allowed)
+
+
+def _accent(argument: str) -> str:
+    """A CSS colour. Nothing that could add another declaration passes."""
+    value = directives.unchanged_required(argument).strip()
+    if not re.fullmatch(r"[\w#%.,/() -]+", value):
+        raise ValueError(f"Expected a CSS colour, got {argument!r}")
+    return value
 
 
 def _resolve_accent(config: Any, explicit: str | None) -> str:
@@ -182,7 +191,7 @@ class OokCiteCollectionDirective(SphinxDirective):
         "year": directives.unchanged,
         "tag": directives.unchanged,
         "oa-only": _parse_bool,
-        "accent": directives.unchanged_required,
+        "accent": _accent,
         "title": directives.unchanged,
         "height": directives.positive_int,
         "prerender": _parse_bool,

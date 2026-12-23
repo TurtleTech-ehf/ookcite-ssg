@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import html
-import json
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from docutils import nodes
 from sphinx.util.osutil import relative_uri
 
+from ._records import doi_url, query_value, script_json
 from .cff import CitationMeta
 from .client import CollectionEntry, SharedCollection
 
@@ -55,7 +55,7 @@ class OokCiteInlineNode(nodes.Inline, nodes.Element):
 def _bib_uri(builder: Any, alias: str) -> str:
     """Resolve the current document URI without adding a page suffix to the asset."""
     page = builder.get_target_uri(builder.current_docname)
-    return relative_uri(page, f"_static/ookcite/{alias}.bib")
+    return relative_uri(page, f"_static/ookcite/{quote(alias)}.bib")
 
 
 def _esc(text: str) -> str:
@@ -79,11 +79,6 @@ def _bool_attr(val: bool) -> str:
     return "true" if val else "false"
 
 
-def _safe_json_script(data: Any) -> str:
-    raw = json.dumps(data, ensure_ascii=False)
-    return raw.replace("</", "<\\/")
-
-
 def _render_entry_html(
     entry: CollectionEntry,
     *,
@@ -95,7 +90,7 @@ def _render_entry_html(
     key = entry.resolved_key
     title_html = _esc(entry.title)
     if entry.doi:
-        target_url = f"https://doi.org/{entry.doi}"
+        target_url = doi_url(entry.doi)
     else:
         target_url = _http_url(entry.url or entry.oa_pdf_url or "")
     if target_url:
@@ -118,10 +113,10 @@ def _render_entry_html(
     badges: list[str] = []
     if entry.doi:
         badges.append(
-            f'<a class="ook-badge" href="https://doi.org/{_esc(entry.doi)}" '
+            f'<a class="ook-badge" href="{_esc(doi_url(entry.doi))}" '
             f'target="_blank" rel="noopener noreferrer">DOI: {_esc(entry.doi)}</a>'
         )
-        ook_lookup = f"{_esc(app_base.rstrip('/'))}/app?q={_esc(entry.doi)}"
+        ook_lookup = f"{_esc(app_base.rstrip('/'))}/app?q={query_value(entry.doi)}"
         badges.append(
             f'<a class="ook-badge ook-badge--ook" href="{ook_lookup}" '
             f'target="_blank" rel="noopener noreferrer">OokCite</a>'
@@ -269,7 +264,7 @@ def _render_rich_shell(
 
     json_payload = (
         f'<script type="application/json" data-ook-data="1">'
-        f"{_safe_json_script([e.to_dict() for e in shown])}</script>"
+        f"{script_json([e.to_dict() for e in shown])}</script>"
         if shown
         else ""
     )
@@ -332,7 +327,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
         if node["limit"] > 0:
             params.append(f"limit={node['limit']}")
         if node["accent"]:
-            params.append(f"accent={_esc(node['accent'])}")
+            params.append(f"accent={query_value(node['accent'])}")
         src = f"{_esc(api_base)}/api/v1/shared/{_esc(token)}/embed?{'&amp;'.join(params)}"
         self.body.append(
             f'<iframe class="ook-iframe" src="{src}" title="{_esc(title)}" '
@@ -403,7 +398,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
     if node.get("jsonld") and collection is not None:
         self.body.append(
             '<script type="application/ld+json">'
-            f"{_safe_json_script(collection.to_jsonld(app_base))}</script>"
+            f"{script_json(collection.to_jsonld(app_base))}</script>"
         )
 
     self.body.append("</div>\n")
@@ -581,12 +576,12 @@ def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
     ]
     if meta.doi:
         actions.append(
-            f'<a class="ook-badge" href="https://doi.org/{_esc(meta.doi)}" '
+            f'<a class="ook-badge" href="{_esc(doi_url(meta.doi))}" '
             f'target="_blank" rel="noopener noreferrer">DOI: {_esc(meta.doi)}</a>'
         )
         actions.append(
             f'<a class="ook-badge ook-badge--ook" '
-            f'href="{_esc(app_base)}/app?q={_esc(meta.doi)}" '
+            f'href="{_esc(app_base)}/app?q={query_value(meta.doi)}" '
             f'target="_blank" rel="noopener noreferrer">Open in OokCite</a>'
         )
     elif safe_url := _http_url(meta.url):
@@ -605,7 +600,7 @@ def visit_card_html(self: Any, node: OokCiteCardNode) -> None:
     jsonld_html = ""
     if node.get("jsonld"):
         jsonld_html = (
-            f'<script type="application/ld+json">{_safe_json_script(meta.to_jsonld())}</script>'
+            f'<script type="application/ld+json">{script_json(meta.to_jsonld())}</script>'
         )
     self.body.append(
         f'<aside class="{_esc(wrap_cls)}">'

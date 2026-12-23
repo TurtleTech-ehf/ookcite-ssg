@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from ._records import normalize_records
+from ._records import doi_url, normalize_records, query_value, script_json
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
@@ -19,7 +19,9 @@ DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
 
 
 def esc(val: Any) -> str:
-    return html.escape(str(val or ""), quote=True)
+    # The result goes through Markdown, where a blank line ends an HTML block.
+    text = html.escape(str(val or ""), quote=True)
+    return text.replace("\r", "&#13;").replace("\n", "&#10;")
 
 
 def validate_token(raw: str) -> str:
@@ -124,7 +126,7 @@ def render_collection_html(
     group = opts.get("group", "year")
     facets = opts.get("facets", "true").lower() != "false"
     search = opts.get("search", "true").lower() != "false"
-    shared_url = f"{app_base.rstrip('/')}/shared/{esc(token)}"
+    shared_url = esc(f"{app_base.rstrip('/')}/shared/{token}")
 
     items_html = "".join(
         f'<li class="ook-entry"><div class="ook-entry-main">'
@@ -138,7 +140,7 @@ def render_collection_html(
     )
     json_tag = (
         '<script type="application/json" data-ook-data="1">'
-        + json.dumps(entries, ensure_ascii=False).replace("</", "<\\/")
+        + script_json(entries)
         + "</script>"
         if entries
         else ""
@@ -180,7 +182,7 @@ def render_bib_html(
     title = opts.get("title") or f"BibTeX — {alias}"
     collapsed = opts.get("collapsed", "false").lower() == "true"
     open_attr = "" if collapsed else " open"
-    shared_url = f"{app_base.rstrip('/')}/shared/{esc(token)}"
+    shared_url = esc(f"{app_base.rstrip('/')}/shared/{token}")
     return (
         '<div class="ookcite-bib-block">'
         '<div class="ook-bib-head">'
@@ -217,9 +219,9 @@ def render_cite_card_html(opts: dict[str, str], *, app_base: str) -> str:
     cit = " ".join(p for p in (authors, f"({year})" if year else "", f"{title}.", f"doi:{doi}" if doi else url) if p)
     actions = [f'<button type="button" class="ook-badge" data-ook-copy-text="{esc(bib)}">Copy BibTeX</button>']
     if doi:
-        actions.append(f'<a class="ook-badge" href="https://doi.org/{esc(doi)}" target="_blank" rel="noopener">DOI</a>')
+        actions.append(f'<a class="ook-badge" href="{esc(doi_url(doi))}" target="_blank" rel="noopener">DOI</a>')
         actions.append(
-            f'<a class="ook-badge ook-badge--ook" href="{esc(app_base.rstrip("/"))}/app?q={esc(doi)}" '
+            f'<a class="ook-badge ook-badge--ook" href="{esc(app_base.rstrip("/"))}/app?q={query_value(doi)}" '
             'target="_blank" rel="noopener">Open in OokCite</a>'
         )
     return (

@@ -7,11 +7,14 @@ import { esc, renderCollectionHtml } from "../src/index.mjs";
 const read = (kind, name) =>
   JSON.parse(fs.readFileSync(new URL(`../../../tests/shared/${kind}/${name}.json`, import.meta.url), "utf8"));
 
-for (const name of ["antics", "mixed", "shapes"]) {
+for (const name of ["antics", "mixed", "shapes", "hostile"]) {
   test(`the ${name} collection keeps titles, authors and dates`, () => {
     const expected = read("expected", name);
     const html = renderCollectionHtml({ token: "DemoTok123", payload: read("collections", name) });
-    assert.deepEqual(JSON.parse(html.match(/data-ook-data="1">(.*?)<\/script>/s)[1]), expected);
+    const script = html.match(/data-ook-data="1">(.*?)<\/script>/s)[1];
+    assert.ok(!script.includes("<"));
+    assert.deepEqual(JSON.parse(script), expected);
+    assert.doesNotMatch(html, /^\s*$/m, "a blank line ends an HTML block in Markdown");
     for (const entry of expected) {
       assert.ok(html.includes(`<span class="ook-entry-title">${esc(entry.title)}</span>`));
       assert.ok(html.includes(esc(entry.authors.slice(0, 6).join(", "))));

@@ -40,3 +40,11 @@ def test_collection(tmp_path: Path, api, name: str) -> None:
     content = f'{{{{< ookcite-collection token="{api.token(name)}" api_base="{api.url}" >}}}}'
     html = (build(tmp_path, content) / "index.html").read_text(encoding="utf-8")
     assert_reads_like(html, page_data(html), load_expected(name))
+
+
+def test_card_links_quote_the_doi(tmp_path: Path) -> None:
+    html = (
+        build(tmp_path, '{{< ookcite-cite title="T" doi="10.1000/a?b#c<d>" >}}') / "index.html"
+    ).read_text(encoding="utf-8")
+    assert 'href="https://doi.org/10.1000/a%3Fb%23c%3Cd%3E"' in html
+    assert "app?q=10.1000%2fa%3fb%23c%3cd%3e" in html.lower().replace("%2F", "%2f")

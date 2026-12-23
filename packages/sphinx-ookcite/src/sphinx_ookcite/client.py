@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._records import normalize_record
+from ._records import doi_url, normalize_record
 from ._records import split_name as _author_parts
 
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
@@ -152,8 +152,7 @@ class CollectionEntry:
         if self.venue:
             obj["isPartOf"] = {"@type": "Periodical", "name": self.venue}
         if self.doi:
-            obj["identifier"] = f"https://doi.org/{self.doi}"
-            obj["sameAs"] = f"https://doi.org/{self.doi}"
+            obj["identifier"] = obj["sameAs"] = doi_url(self.doi)
         elif self.url:
             obj["url"] = self.url
         return obj

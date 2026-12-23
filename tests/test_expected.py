@@ -17,7 +17,7 @@ def read_bib(text: str) -> dict[str, dict[str, str]]:
     for block in re.split(r"\n\n(?=@)", text.strip()):
         head = re.match(r"@(\w+)\{([^,]+),\n", block)
         assert head
-        fields = dict(re.findall(r"^  (\w+) = \{(.*)\},$", block, flags=re.M))
+        fields = dict(re.findall(r"^  (\w+) = \{(.*)\},$", block, flags=re.MULTILINE))
         for name, value in fields.items():
             for tex, plain in TEX.items():
                 value = value.replace(tex, plain)

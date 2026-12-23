@@ -7,6 +7,7 @@ from typing import Any
 
 from docutils import nodes
 
+from ._records import doi_url, query_value
 from .client import DOI_RE, CollectionEntry, SharedCollection, validate_token
 from .nodes import OokCiteInlineNode
 
@@ -107,11 +108,11 @@ def ookcite_role(
             node["pop_year"] = entry.year or ""
         elif DOI_RE.match(target):
             node["kind"] = "doi"
-            node["href"] = f"https://doi.org/{target}"
+            node["href"] = doi_url(target)
             node["label"] = custom_label or f"doi:{target}"
         else:
             node["kind"] = "query"
-            node["href"] = f"{app_base}/app?q={target}"
+            node["href"] = f"{app_base}/app?q={query_value(target)}"
             node["label"] = custom_label or target
 
     used_docs: set[str] = getattr(env, "ookcite_docs", set())

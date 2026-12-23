@@ -15,7 +15,7 @@
     <div class="ook-badges">
       <button type="button" class="ook-badge" data-ook-copy-text="{{ $bib }}">Copy BibTeX</button>
       {{- with $doi }}
-      <a class="ook-badge" href="https://doi.org/{{ . }}" target="_blank" rel="noopener noreferrer">DOI</a>
+      <a class="ook-badge" href="{{ printf "https://doi.org/%s" (replace (replace (urlquery .) "%2F" "/") "+" "%20") | safeURL }}" target="_blank" rel="noopener noreferrer">DOI</a>
       <a class="ook-badge ook-badge--ook" href="{{ $appBase }}/app?q={{ . }}" target="_blank" rel="noopener noreferrer">Open in OokCite</a>
       {{- end }}
     </div>
