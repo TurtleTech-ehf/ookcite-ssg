@@ -1,4 +1,4 @@
 [module]
   [module.hugoVersion]
     extended = false
-    min = "0.125.0"
+    min = "0.141.0"

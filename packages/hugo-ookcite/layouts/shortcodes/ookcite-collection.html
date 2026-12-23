@@ -17,20 +17,18 @@
 {{- $bibUrl := printf "%s/api/v1/shared/%s/export.bib" $apiBase $token -}}
 {{- $jsonUrl := printf "%s/api/v1/shared/%s" $apiBase $token -}}
 
-{{- with try (resources.GetRemote $jsonUrl (dict "headers" (dict "Accept" "application/json"))) -}}
-  {{- with .Value -}}
-    {{- $data = .Content | transform.Unmarshal -}}
+{{- with partialCached "ookcite/fetch.html" (dict "url" $jsonUrl "accept" "application/json") $jsonUrl -}}
+  {{- with (try (. | transform.Unmarshal)).Value -}}
+    {{- $data = . -}}
     {{- $entries = partial "ookcite/entries.html" $data -}}
     {{- $loaded = true -}}
   {{- end -}}
 {{- end -}}
 
 {{- $staticBibHref := $bibUrl -}}
-{{- with try (resources.GetRemote $bibUrl (dict "headers" (dict "Accept" "application/x-bibtex, text/plain"))) -}}
-  {{- with .Value -}}
-    {{- $publishedBib := .Content | resources.FromString (printf "ookcite/%s.bib" $token) -}}
-    {{- $staticBibHref = $publishedBib.RelPermalink -}}
-  {{- end -}}
+{{- with partialCached "ookcite/fetch.html" (dict "url" $bibUrl "accept" "application/x-bibtex, text/plain") $bibUrl -}}
+  {{- $publishedBib := . | resources.FromString (printf "ookcite/%s.bib" $token) -}}
+  {{- $staticBibHref = $publishedBib.RelPermalink -}}
 {{- end -}}
 
 {{- if and (gt $limit 0) (gt (len $entries) $limit) -}}
@@ -51,7 +49,7 @@
     <div class="ookcite-shell"
       data-ook-token="{{ $token }}"
       data-ook-name="{{ $title }}"
-      data-ook-custom-title="{{ $title }}"
+      data-ook-custom-title="{{ $customTitle }}"
       data-ook-api="{{ $apiBase }}"
       data-ook-app="{{ $appBase }}"
       {{- with $proxy }} data-ook-proxy="{{ . }}"{{ end }}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from html import unescape
@@ -11,6 +12,8 @@ import pytest
 from shared import COLLECTIONS, REPO, assert_reads_like, load_expected, page_data
 
 MODULE = REPO / "packages" / "hugo-ookcite"
+# Hugo does not fetch from this machine unless it is told to.
+ENV = {**os.environ, "HUGO_SECURITY_HTTP_URLS": ".*"}
 
 
 def build(tmp_path: Path, content: str) -> Path:
@@ -32,6 +35,7 @@ def build(tmp_path: Path, content: str) -> Path:
     subprocess.run(
         ["hugo", "--source", str(site), "--cacheDir", str(tmp_path / "cache"), "--panicOnWarning"],
         check=True,
+        env=ENV,
     )
     return site / "public"
 
@@ -66,3 +70,28 @@ def test_card_bibtex_has_no_commands(tmp_path: Path) -> None:
         "  year = {2026},\n"
         "  url = {https://example.org/\\%7Ea\\%20b?c=1\\&d\\#e},\n}"
     )
+
+
+def test_missing_collection_is_reported(tmp_path: Path, api) -> None:
+    token = api.token("missing")
+    with pytest.raises(subprocess.CalledProcessError):
+        build(tmp_path, f'{{{{< ookcite-collection token="{token}" api_base="{api.url}" >}}}}')
+
+
+def test_example_site_builds(tmp_path: Path, api) -> None:
+    packages = tmp_path / "packages"
+    shutil.copytree(MODULE, packages / "hugo-ookcite")
+    site = packages / "hugo-ookcite" / "exampleSite"
+    page = site / "content" / "_index.md"
+    text = page.read_text(encoding="utf-8")
+    page.write_text(
+        text.replace('token="y5LhzzlOEYdo"', f'token="y5LhzzlOEYdo" api_base="{api.url}"'),
+        encoding="utf-8",
+    )
+    subprocess.run(
+        ["hugo", "--source", str(site), "--cacheDir", str(tmp_path / "cache")], check=True, env=ENV
+    )
+    html = (site / "public" / "index.html").read_text(encoding="utf-8")
+    assert "HyperLogLog" in html
+    assert "ookcite-card" in html
+    assert (site / "public" / "ookcite" / "y5LhzzlOEYdo.bib").is_file()

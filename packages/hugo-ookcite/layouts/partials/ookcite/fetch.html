@@ -1,0 +1,21 @@
+{{- /*
+  Read .url as text; empty when the API cannot be reached. An error page in
+  place of the answer counts as no answer.
+*/ -}}
+{{- $url := .url -}}
+{{- $out := "" -}}
+{{- $problem := "no answer" -}}
+{{- with try (resources.GetRemote $url (dict "headers" (dict "Accept" .accept))) -}}
+  {{- with .Err -}}
+    {{- $problem = . -}}
+  {{- else with .Value -}}
+    {{- if not (hasPrefix (strings.TrimSpace .Content) "<") -}}
+      {{- $out = .Content -}}
+      {{- $problem = "" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $problem -}}
+  {{- warnf "ookcite: could not load %s: %v" $url . -}}
+{{- end -}}
+{{- return $out -}}
