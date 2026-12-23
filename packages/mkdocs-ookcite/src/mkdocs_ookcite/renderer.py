@@ -92,8 +92,13 @@ def fetch_collection_bundle(
         return value
 
     payload = load(".json", "", "application/json", _parse_payload)
-    bib = load(".bib", "/export.bib", "application/x-bibtex, text/plain", str.strip)
+    bib = load(".bib", "/export.bib", "application/x-bibtex, text/plain", _parse_bibtex)
     return payload, f"{bib}\n" if bib else ""
+
+
+def _parse_bibtex(text: str) -> str:
+    # Some gateways answer with an HTML page and status 200.
+    return "" if text.lstrip().startswith("<") else text.strip()
 
 
 def _parse_payload(text: str) -> dict[str, Any] | None:

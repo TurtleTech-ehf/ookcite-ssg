@@ -129,3 +129,12 @@ def test_epub_pages_are_well_formed(site: Site) -> None:
         page = ElementTree.fromstring(archive.read("index.xhtml"))
     assert "First" not in "".join(page.itertext())
     assert "A <!--<script> & B" in "".join(page.itertext())
+
+
+def test_a_broken_citation_file_is_reported_where_it_is_used(site: Site) -> None:
+    pytest.importorskip("yaml")
+    (site.src / "CITATION.cff").write_text("title: [\n", encoding="utf-8")
+    site.page("index", ".. ookcite-cite::\n   :cff: CITATION.cff\n")
+    command = [sys.executable, "-m", "sphinx", "-q", "-b", "html", str(site.src), str(site.root / "o")]
+    done = subprocess.run(command, check=True, capture_output=True, text=True)
+    assert "index.rst:4: ERROR: CITATION.cff is not valid YAML" in done.stderr

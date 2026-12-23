@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -151,83 +152,106 @@ def _extract_doi(data: dict[str, Any]) -> str:
 
 
 def _parse_yaml_fallback(text: str) -> dict[str, Any]:
-    """Minimal CITATION.cff parser when PyYAML is not installed."""
-    root: dict[str, Any] = {}
-    current_section: str | None = None
-    current_list_key: str | None = None
-    current_item: dict[str, Any] | None = None
+    """Read a CITATION.cff file when PyYAML is not installed."""
+    data = _YamlSubset(text).block()
+    return data if isinstance(data, dict) else {}
 
-    def _strip_quotes(s: str) -> str:
-        s = s.strip()
-        if len(s) >= 2 and s[0] == s[-1] and s[0] in {"'", '"'}:
-            return s[1:-1]
-        return s
 
-    for raw_line in text.splitlines():
-        line = raw_line.rstrip()
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip(" "))
+class _YamlSubset:
+    """The part of YAML that CITATION.cff files use.
 
-        if indent == 0:
-            current_section = None
-            current_list_key = None
-            current_item = None
-            if ":" not in stripped:
+    Mappings, lists, plain, quoted and block scalars, and comments. Every
+    scalar stays text.
+    """
+
+    _KEY = re.compile(r"""("[^"]*"|'[^']*'|[^\s:#"'\[{&*!|>%@`-][^:#]*?)\s*:(?:\s+(.*))?$""")
+
+    def __init__(self, text: str) -> None:
+        self.lines = [line.rstrip() for line in text.expandtabs().splitlines()]
+        self.pos = 0
+
+    def _peek(self) -> tuple[int, str] | None:
+        while self.pos < len(self.lines):
+            line = self.lines[self.pos]
+            content = line.lstrip()
+            if content and not content.startswith("#") and line not in {"---", "..."}:
+                return len(line) - len(content), content
+            self.pos += 1
+        return None
+
+    def block(self) -> Any:
+        ahead = self._peek()
+        if ahead is None:
+            return ""
+        indent, content = ahead
+        return self._list(indent) if re.match(r"-(\s|$)", content) else self._mapping(indent)
+
+    def _list(self, indent: int) -> list[Any]:
+        items: list[Any] = []
+        while (ahead := self._peek()) and ahead[0] == indent and re.match(r"-(\s|$)", ahead[1]):
+            rest = ahead[1][1:].lstrip()
+            column = indent + len(ahead[1]) - len(rest)
+            if self._KEY.match(rest):
+                # The first key of an entry shares its line with the dash.
+                self.lines[self.pos] = " " * column + rest
+                items.append(self._mapping(column))
                 continue
-            key, val = stripped.split(":", 1)
-            key = key.strip()
-            val = val.strip()
-            if not val:
-                if key == "preferred-citation":
-                    root[key] = {}
-                    current_section = key
-                else:
-                    root[key] = []
-                    current_list_key = key
-            else:
-                root[key] = _strip_quotes(val)
-            continue
+            self.pos += 1
+            if rest and not rest.startswith("#"):
+                items.append(self._scalar(rest, indent))
+            elif (ahead := self._peek()) and ahead[0] > indent:
+                items.append(self.block())
+        return items
 
-        if current_section == "preferred-citation":
-            pc = root["preferred-citation"]
-            if stripped.startswith("- "):
-                if current_list_key and isinstance(pc.get(current_list_key), list):
-                    item_text = stripped[2:].strip()
-                    current_item = {}
-                    if ":" in item_text:
-                        k, v = item_text.split(":", 1)
-                        current_item[k.strip()] = _strip_quotes(v)
-                    pc[current_list_key].append(current_item)
+    def _mapping(self, indent: int) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        while (ahead := self._peek()) and ahead[0] >= indent:
+            match = self._KEY.match(ahead[1]) if ahead[0] == indent else None
+            if ahead[0] == indent and ahead[1].startswith("-"):
+                break
+            self.pos += 1
+            if not match:
                 continue
-            if ":" in stripped:
-                k, v = stripped.split(":", 1)
-                k = k.strip()
-                v = v.strip()
-                if current_item is not None and indent >= 4:
-                    current_item[k] = _strip_quotes(v)
-                elif not v:
-                    pc[k] = []
-                    current_list_key = k
-                    current_item = None
-                else:
-                    pc[k] = _strip_quotes(v)
-                    current_list_key = None
-                    current_item = None
-        elif current_list_key is not None and isinstance(root.get(current_list_key), list):
-            if stripped.startswith("- "):
-                item_text = stripped[2:].strip()
-                current_item = {}
-                if ":" in item_text:
-                    k, v = item_text.split(":", 1)
-                    current_item[k.strip()] = _strip_quotes(v)
-                root[current_list_key].append(current_item)
-            elif current_item is not None and ":" in stripped:
-                k, v = stripped.split(":", 1)
-                current_item[k.strip()] = _strip_quotes(v)
+            key, rest = match.group(1).strip("\"'"), (match.group(2) or "").strip()
+            if rest and not rest.startswith("#"):
+                data[key] = self._scalar(rest, indent)
+                continue
+            ahead = self._peek()
+            is_list = ahead is not None and ahead[0] == indent and ahead[1].startswith("-")
+            data[key] = self.block() if ahead and (ahead[0] > indent or is_list) else ""
+        return data
 
-    return root
+    def _scalar(self, text: str, indent: int) -> Any:
+        if re.fullmatch(r"[|>][-+0-9]*(\s+#.*)?", text):
+            return self._block_scalar(indent, "\n" if text[0] == "|" else " ")
+        # A value may go on in deeper lines.
+        while self.pos < len(self.lines):
+            line = self.lines[self.pos]
+            if not line.strip() or len(line) - len(line.lstrip()) <= indent:
+                break
+            text = f"{text} {line.strip()}"
+            self.pos += 1
+        if match := re.match(r'"((?:[^"\\]|\\.)*)"', text):
+            try:
+                return str(json.loads(match.group(0)))
+            except ValueError:
+                return match.group(1)
+        if match := re.match(r"'((?:[^']|'')*)'", text):
+            return match.group(1).replace("''", "'")
+        text = re.sub(r"\s+#.*$", "", text)
+        if text.startswith("[") and text.endswith("]"):
+            return [part.strip().strip("\"'") for part in text[1:-1].split(",") if part.strip()]
+        return "" if text in {"~", "null"} else text
+
+    def _block_scalar(self, indent: int, joint: str) -> str:
+        lines: list[str] = []
+        while self.pos < len(self.lines):
+            line = self.lines[self.pos]
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+            lines.append(line.strip())
+            self.pos += 1
+        return joint.join(lines).strip()
 
 
 def load_citation_cff(path: Path) -> CitationMeta:
@@ -236,9 +260,12 @@ def load_citation_cff(path: Path) -> CitationMeta:
     try:
         import yaml  # type: ignore[import-untyped]
 
-        data = yaml.safe_load(text) or {}
+        # BaseLoader keeps every scalar as text: version 1.10 is not 1.1.
+        data = yaml.load(text, Loader=yaml.BaseLoader) or {}
     except ImportError:
         data = _parse_yaml_fallback(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path.name} is not valid YAML: {exc}") from exc
 
     if not isinstance(data, dict):
         raise ValueError(f"Expected mapping in CITATION.cff at {path}")

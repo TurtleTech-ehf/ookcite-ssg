@@ -400,7 +400,10 @@ class OokCiteCardDirective(SphinxDirective):
                 msg = f"sphinx-ookcite: no CITATION.cff at {cff_rel!r} inside the source directory"
                 return [self.state.document.reporter.error(msg, line=self.lineno)]
             self.env.note_dependency(str(cff_path))
-            meta = load_citation_cff(cff_path)
+            try:
+                meta = load_citation_cff(cff_path)
+            except ValueError as exc:
+                return [self.state.document.reporter.error(str(exc), line=self.lineno)]
 
         explicit_bibtex = "\n".join(self.content).strip() if self.content else ""
         arg_title = self.arguments[0].strip() if self.arguments else ""

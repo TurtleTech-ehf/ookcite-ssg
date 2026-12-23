@@ -18,8 +18,9 @@ class TestClient < Minitest::Test
 
   def test_a_page_instead_of_json_leaves_the_build_running
     with_answer("<html>Bad gateway</html>") do
-      payload, = Client.fetch_bundle("DemoTok123", cache_dir: nil)
+      payload, bib = Client.fetch_bundle("DemoTok123", cache_dir: nil)
       assert_nil payload
+      assert_empty bib
     end
   end
 

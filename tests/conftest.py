@@ -29,8 +29,8 @@ class _Handler(BaseHTTPRequestHandler):
         name = TOKENS.get(token, token.removeprefix("shared-"))
         suffix = ".bib" if parts[-1] == "export.bib" else ".json"
         path = SHARED / "collections" / f"{name}{suffix}"
-        found = path.is_file()
-        body = path.read_bytes() if found else b"{}"
+        found = path.is_file() or name == "gateway"
+        body = path.read_bytes() if path.is_file() else b"<html>Bad gateway</html>"
         self.send_response(200 if found else 404)
         kind = "application/x-bibtex" if suffix == ".bib" else "application/json"
         self.send_header("Content-Type", kind)

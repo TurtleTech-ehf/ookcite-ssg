@@ -332,6 +332,21 @@ def _fetch_text(url: str, *, accept: str, timeout_s: float) -> str:
         return resp.read().decode("utf-8")
 
 
+def fetch_payload(url: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> dict[str, Any]:
+    payload = json.loads(_fetch_text(url, accept="application/json", timeout_s=timeout_s))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{url} did not answer with a collection")
+    return payload
+
+
+def fetch_bibtex_text(url: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> str:
+    bib = _fetch_text(url, accept="application/x-bibtex, text/plain", timeout_s=timeout_s)
+    # Some gateways answer with an HTML page and status 200.
+    if bib.lstrip().startswith("<"):
+        raise ValueError(f"{url} did not answer with BibTeX")
+    return bib
+
+
 def fetch_shared_bibtex(
     token: str,
     *,
@@ -363,8 +378,8 @@ def fetch_shared_bibtex(
 
     url = f"{api_base.rstrip('/')}/api/v1/shared/{clean_token}/export.bib"
     try:
-        bib = _fetch_text(url, accept="application/x-bibtex, text/plain", timeout_s=timeout_s)
-    except (urllib.error.URLError, TimeoutError, OSError):
+        bib = fetch_bibtex_text(url, timeout_s=timeout_s)
+    except (OSError, ValueError):
         if cache_path is not None and cache_path.is_file():
             return cache_path.read_text(encoding="utf-8")
         return ""
@@ -410,9 +425,8 @@ def fetch_shared_collection(
             )
         url = f"{api_base.rstrip('/')}/api/v1/shared/{clean_token}"
         try:
-            raw_text = _fetch_text(url, accept="application/json", timeout_s=timeout_s)
-            payload = json.loads(raw_text)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+            payload = fetch_payload(url, timeout_s=timeout_s)
+        except (OSError, ValueError):
             if cache_path is not None and cache_path.is_file():
                 payload = json.loads(cache_path.read_text(encoding="utf-8"))
             else:

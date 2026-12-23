@@ -44,7 +44,8 @@ module Jekyll
         bib = load_cached(bib_file, ttl, offline) { |s| s }
         if bib.to_s.empty? && !offline
           bib = http_get("#{api_base.chomp('/')}/api/v1/shared/#{tok}/export.bib", "application/x-bibtex, text/plain")
-          if bib.to_s.strip.empty?
+          # Some gateways answer with an HTML page and status 200.
+          if bib.to_s.strip.empty? || bib.lstrip.start_with?("<")
             bib = load_cached(bib_file, ttl, true) { |s| s }
           elsif bib_file
             File.write(bib_file, bib, encoding: "UTF-8")
