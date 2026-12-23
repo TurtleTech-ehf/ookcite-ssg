@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
 from mkdocs.config import config_options
-from mkdocs.plugins import BasePlugin
+from mkdocs.exceptions import PluginError
+from mkdocs.plugins import BasePlugin, get_plugin_logger
 
 from .renderer import (
     DEFAULT_API_BASE,
@@ -23,10 +25,39 @@ from .renderer import (
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "_static"
-FENCE_RE = re.compile(
-    r"```(ookcite-collection|ookcite-bib|ookcite-cite)\s*\n(.*?)\n```",
-    re.DOTALL,
-)
+FENCE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*([^\s`]*)")
+KINDS = ("ookcite-collection", "ookcite-bib", "ookcite-cite")
+
+log = get_plugin_logger("ookcite")
+
+
+def replace_fences(markdown: str, render: Callable[[str, str], str]) -> str:
+    """Replace the OokCite blocks, but not those a longer fence shows as text."""
+    out: list[str] = []
+    fence = kind = indent = ""
+    body: list[str] = []
+    for line in markdown.split("\n"):
+        match = FENCE_RE.match(line)
+        closes = fence and match and not match[3] and match[2].startswith(fence)
+        if not fence and match:
+            indent, fence, kind = match[1], match[2], match[3]
+            body = []
+            if kind in KINDS:
+                continue
+        elif kind in KINDS:
+            if closes:
+                out.append(indent + render(kind, "\n".join(body)))
+                fence = kind = ""
+            else:
+                body.append(line)
+            continue
+        elif closes:
+            fence = kind = ""
+        out.append(line)
+    if kind in KINDS:
+        # The block is never closed; Markdown shows it as text.
+        out += [f"{indent}{fence}{kind}", *body]
+    return "\n".join(out)
 
 
 class OokCitePlugin(BasePlugin):
@@ -39,6 +70,7 @@ class OokCitePlugin(BasePlugin):
         ("cache_dir", config_options.Type(str, default=".ookcite_cache")),
         ("cache_ttl", config_options.Type(int, default=3600)),
         ("prerender", config_options.Type(bool, default=True)),
+        ("emit_jsonld", config_options.Type(bool, default=True)),
         ("offline", config_options.Type(bool, default=False)),
     )
 
@@ -57,12 +89,11 @@ class OokCitePlugin(BasePlugin):
 
     def _resolve_and_fetch(self, raw_token: str) -> tuple[str, str, dict[str, Any] | None, str]:
         collections_map: dict[str, str] = self.config["collections"] or {}
-        if raw_token in collections_map:
-            alias = raw_token
-            token = validate_token(collections_map[raw_token])
-        else:
-            token = validate_token(raw_token)
-            alias = token
+        try:
+            token = validate_token(str(collections_map.get(raw_token, raw_token)))
+        except ValueError as exc:
+            raise PluginError(f"ookcite: {exc}") from exc
+        alias = raw_token if raw_token in collections_map else token
 
         if alias not in self._bundles:
             if self.config["prerender"]:
@@ -73,6 +104,10 @@ class OokCitePlugin(BasePlugin):
                     cache_ttl_s=self.config["cache_ttl"],
                     offline=self.config["offline"],
                 )
+                if payload is None:
+                    log.warning(
+                        "collection %r could not be loaded; the page will load it in the browser", alias
+                    )
             else:
                 payload, bib = None, ""
             self._bundles[alias] = (token, payload, bib)
@@ -83,15 +118,19 @@ class OokCitePlugin(BasePlugin):
         depth = len(Path(page.file.dest_uri).parent.parts)
         prefix = "../" * depth if depth > 0 else ""
 
-        def _replace(match: re.Match[str]) -> str:
-            kind = match.group(1)
-            opts = parse_kv_block(match.group(2))
+        def _render(kind: str, body: str) -> str:
+            opts = parse_kv_block(body)
             if kind == "ookcite-cite":
                 return render_cite_card_html(opts, app_base=self.config["app_base"])
 
             raw_tok = opts.get("token", "")
             alias, token, payload, bib = self._resolve_and_fetch(raw_tok)
-            static_bib_href = f"{prefix}assets/ookcite/{quote(alias)}.bib"
+            # The file is only written when there is something to write.
+            static_bib_href = (
+                f"{prefix}assets/ookcite/{quote(alias)}.bib"
+                if bib.strip()
+                else f"{self.config['api_base'].rstrip('/')}/api/v1/shared/{token}/export.bib"
+            )
             if kind == "ookcite-bib":
                 return render_bib_html(
                     token,
@@ -109,9 +148,10 @@ class OokCitePlugin(BasePlugin):
                 api_base=self.config["api_base"],
                 app_base=self.config["app_base"],
                 static_bib_href=static_bib_href,
+                jsonld=self.config["emit_jsonld"],
             )
 
-        return FENCE_RE.sub(_replace, markdown)
+        return replace_fences(markdown, _render)
 
     def on_post_build(self, config: Any) -> None:
         dest = Path(config["site_dir"]) / "assets" / "ookcite"

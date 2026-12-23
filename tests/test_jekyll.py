@@ -8,7 +8,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from shared import COLLECTIONS, REPO, SHARED, assert_reads_like, load_expected, page_data
+from shared import (
+    COLLECTIONS,
+    REPO,
+    SHARED,
+    assert_reads_like,
+    load_expected,
+    page_data,
+)
 
 PLUGIN = REPO / "packages" / "jekyll-ookcite" / "lib"
 

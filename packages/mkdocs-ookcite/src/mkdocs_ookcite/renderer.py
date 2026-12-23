@@ -6,8 +6,8 @@ import html
 import json
 import re
 import time
-import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -59,52 +59,49 @@ def fetch_collection_bundle(
 ) -> tuple[dict[str, Any] | None, str]:
     """Fetch JSON payload + canonical export.bib for a shared collection."""
     clean = validate_token(token)
-    json_path = cache_dir / f"{clean}.json" if cache_dir else None
-    bib_path = cache_dir / f"{clean}.bib" if cache_dir else None
     if cache_dir:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
-    payload: dict[str, Any] | None = None
-    if json_path and json_path.is_file():
-        age = time.time() - json_path.stat().st_mtime
-        if offline or cache_ttl_s < 0 or age <= cache_ttl_s:
-            payload = json.loads(json_path.read_text(encoding="utf-8"))
+    def load(suffix: str, path: str, accept: str, parse: Callable[[str], Any]) -> Any:
+        """Read the fresh copy, else the API, else the old copy."""
+        cached = cache_dir / f"{clean}{suffix}" if cache_dir else None
 
-    if payload is None and not offline:
-        req = urllib.request.Request(
-            f"{api_base.rstrip('/')}/api/v1/shared/{clean}",
-            headers={"Accept": "application/json", "User-Agent": "mkdocs-ookcite/0.1"},
+        def read_cached() -> Any:
+            return parse(cached.read_text(encoding="utf-8")) if cached and cached.is_file() else None
+
+        if cached and cached.is_file():
+            age = time.time() - cached.stat().st_mtime
+            if (offline or cache_ttl_s < 0 or age <= cache_ttl_s) and (value := read_cached()):
+                return value
+        if offline:
+            return None
+        request = urllib.request.Request(
+            f"{api_base.rstrip('/')}/api/v1/shared/{clean}{path}",
+            headers={"Accept": accept, "User-Agent": "mkdocs-ookcite/0.1"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            if json_path:
-                json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
-            if json_path and json_path.is_file():
-                payload = json.loads(json_path.read_text(encoding="utf-8"))
+            with urllib.request.urlopen(request, timeout=timeout_s) as resp:
+                text = resp.read().decode("utf-8")
+        except (OSError, ValueError):
+            return read_cached()
+        value = parse(text)
+        if not value:
+            return read_cached()
+        if cached:
+            cached.write_text(text, encoding="utf-8")
+        return value
 
-    bib = ""
-    if bib_path and bib_path.is_file():
-        age = time.time() - bib_path.stat().st_mtime
-        if offline or cache_ttl_s < 0 or age <= cache_ttl_s:
-            bib = bib_path.read_text(encoding="utf-8")
+    payload = load(".json", "", "application/json", _parse_payload)
+    bib = load(".bib", "/export.bib", "application/x-bibtex, text/plain", str.strip)
+    return payload, f"{bib}\n" if bib else ""
 
-    if not bib and not offline:
-        req_b = urllib.request.Request(
-            f"{api_base.rstrip('/')}/api/v1/shared/{clean}/export.bib",
-            headers={"Accept": "application/x-bibtex, text/plain", "User-Agent": "mkdocs-ookcite/0.1"},
-        )
-        try:
-            with urllib.request.urlopen(req_b, timeout=timeout_s) as resp:
-                bib = resp.read().decode("utf-8")
-            if bib_path and bib.strip():
-                bib_path.write_text(bib, encoding="utf-8")
-        except (urllib.error.URLError, TimeoutError, OSError):
-            if bib_path and bib_path.is_file():
-                bib = bib_path.read_text(encoding="utf-8")
 
-    return payload, bib
+def _parse_payload(text: str) -> dict[str, Any] | None:
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def render_collection_html(
@@ -116,9 +113,10 @@ def render_collection_html(
     api_base: str,
     app_base: str,
     static_bib_href: str,
+    jsonld: bool = False,
 ) -> str:
     entries = normalize_records(payload)
-    limit = int(opts.get("limit", "0") or "0")
+    limit = int(opts["limit"]) if opts.get("limit", "").isdigit() else 0
     if limit > 0:
         entries = entries[:limit]
     title = opts.get("title") or (payload.get("name") if payload else f"OokCite ({token})")
@@ -170,8 +168,31 @@ def render_collection_html(
         f'{json_tag}'
         f'<div class="ook-footer"><span>Filter or select to export .bib / CSL-JSON</span>'
         f'<span>Powered by <a href="{esc(app_base.rstrip("/"))}/" target="_blank" rel="noopener">OokCite</a></span></div>'
-        '</div></div>'
+        + ("</div>" + (_jsonld(title, entries) if jsonld and entries else "") + "</div>")
     )
+
+
+def _jsonld(name: str, entries: list[dict[str, Any]]) -> str:
+    items = []
+    for position, entry in enumerate(entries, start=1):
+        article: dict[str, Any] = {"@type": "ScholarlyArticle", "name": entry["title"]}
+        if entry["authors"]:
+            article["author"] = [{"@type": "Person", "name": author} for author in entry["authors"]]
+        if entry["year"]:
+            article["datePublished"] = str(entry["year"])
+        if entry["venue"]:
+            article["isPartOf"] = {"@type": "Periodical", "name": entry["venue"]}
+        if entry["doi"]:
+            article["sameAs"] = doi_url(entry["doi"])
+        items.append({"@type": "ListItem", "position": position, "item": article})
+    data = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": name,
+        "numberOfItems": len(items),
+        "itemListElement": items,
+    }
+    return f'<script type="application/ld+json">{script_json(data)}</script>'
 
 
 def render_bib_html(
