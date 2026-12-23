@@ -85,11 +85,11 @@ module Jekyll
         HTML
       end
 
-      def render_bib(token, bib_text, opts: {}, app_base: DEFAULT_APP_BASE, bib_href: nil)
+      def render_bib(token, bib_text, opts: {}, api_base: DEFAULT_API_BASE, app_base: DEFAULT_APP_BASE, bib_href: nil)
         title = opts["title"] || "BibTeX (#{token})"
         open_attr = opts["collapsed"] == "true" ? "" : " open"
         shared_url = esc("#{app_base.chomp('/')}/shared/#{token}")
-        export_url = bib_href || "#{DEFAULT_API_BASE}/api/v1/shared/#{token}/export.bib"
+        export_url = bib_href || "#{api_base.chomp('/')}/api/v1/shared/#{token}/export.bib"
         <<~HTML
           <div class="ookcite-bib-block">
             <div class="ook-bib-head">

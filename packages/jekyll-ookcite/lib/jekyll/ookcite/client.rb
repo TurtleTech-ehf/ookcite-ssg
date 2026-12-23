@@ -32,23 +32,22 @@ module Jekyll
 
         payload = load_cached(json_file, ttl, offline) { |s| JSON.parse(s) }
         if payload.nil? && !offline
-          raw = http_get("#{api_base.chomp('/')}/api/v1/shared/#{tok}", "application/json")
-          if raw
-            payload = JSON.parse(raw)
-            File.write(json_file, JSON.pretty_generate(payload)) if json_file
-          elsif json_file && File.exist?(json_file)
-            payload = JSON.parse(File.read(json_file))
+          payload = parse_json(http_get("#{api_base.chomp('/')}/api/v1/shared/#{tok}", "application/json"))
+          if payload
+            File.write(json_file, JSON.pretty_generate(payload), encoding: "UTF-8") if json_file
+          else
+            payload = load_cached(json_file, ttl, true) { |s| JSON.parse(s) }
           end
         end
+        warn_missing(tok) if payload.nil?
 
         bib = load_cached(bib_file, ttl, offline) { |s| s }
-        if (bib.nil? || bib.empty?) && !offline
-          raw_bib = http_get("#{api_base.chomp('/')}/api/v1/shared/#{tok}/export.bib", "application/x-bibtex, text/plain")
-          if raw_bib && !raw_bib.strip.empty?
-            bib = raw_bib
-            File.write(bib_file, bib) if bib_file
-          elsif bib_file && File.exist?(bib_file)
-            bib = File.read(bib_file)
+        if bib.to_s.empty? && !offline
+          bib = http_get("#{api_base.chomp('/')}/api/v1/shared/#{tok}/export.bib", "application/x-bibtex, text/plain")
+          if bib.to_s.strip.empty?
+            bib = load_cached(bib_file, ttl, true) { |s| s }
+          elsif bib_file
+            File.write(bib_file, bib, encoding: "UTF-8")
           end
         end
 
@@ -59,11 +58,24 @@ module Jekyll
         return nil unless path && File.exist?(path)
 
         age = Time.now - File.mtime(path)
-        return yield(File.read(path)) if offline || ttl.negative? || age <= ttl
+        return yield(File.read(path, encoding: "UTF-8")) if offline || ttl.negative? || age <= ttl
 
         nil
       rescue JSON::ParserError
         nil
+      end
+
+      def parse_json(raw)
+        data = raw && JSON.parse(raw)
+        data.is_a?(Hash) ? data : nil
+      rescue JSON::ParserError
+        nil
+      end
+
+      def warn_missing(token)
+        return unless defined?(::Jekyll.logger)
+
+        ::Jekyll.logger.warn "OokCite:", "collection #{token} could not be loaded; the page will load it in the browser"
       end
 
       def http_get(url, accept)
