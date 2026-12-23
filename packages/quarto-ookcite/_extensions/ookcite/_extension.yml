@@ -1,6 +1,6 @@
 title: OokCite
 author: Rohit Goswami, TurtleTech ehf.
-version: 0.2.5
+version: 0.2.6
 quarto-required: ">=1.4.0"
 contributes:
   shortcodes:

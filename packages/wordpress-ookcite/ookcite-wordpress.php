@@ -3,7 +3,7 @@
  * Plugin Name: OokCite Bibliographies
  * Plugin URI: https://github.com/TurtleTech-ehf/ookcite-ssg
  * Description: Embed live, searchable, faceted academic bibliographies and BibTeX exports from OokCite shared collections with server-side caching, SEO prerendering, and a Gutenberg block.
- * Version: 0.2.5
+ * Version: 0.2.6
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: TurtleTech ehf.
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'OOKCITE_WP_VERSION', '0.2.5' );
+define( 'OOKCITE_WP_VERSION', '0.2.6' );
 define( 'OOKCITE_WP_DEFAULT_API', 'https://ookcite-api.turtletech.us' );
 define( 'OOKCITE_WP_DEFAULT_WEB', 'https://ookcite.turtletech.us' );
 define( 'OOKCITE_WP_OPTION_KEY', 'ookcite_wp_settings' );

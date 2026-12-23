@@ -4,6 +4,21 @@ All notable changes to **ookcite-ssg** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and Conventional Commits via Cocogitto.
 
 - - -
+## [v0.2.6](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.2.5..v0.2.6) - 2026-12-23
+A Hugo site loads the script of the OokCite API only on pages with a collection in `mode="component"` or
+`mode="iframe"`. Readers of the other pages no longer contact the API.
+
+- A Hugo page with the element `<ookcite-collection>` but without the shortcode needs `ookcite_web_component = true`
+  in its front matter, beside `ookcite_assets = true`.
+- Every package names the version of the release. Before, they said 0.1.0 or 0.2.0 whatever the release was.
+
+#### Bug Fixes
+- (**hugo**) load the script of the API only where it is needed - ([137baee](https://github.com/TurtleTech-ehf/ookcite-ssg/commit/137baee231f520bf15cb339ee4fa8464674fcafd)) - [@HaoZeke](https://github.com/HaoZeke)
+- give every package the version of the release - ([71ebcf6](https://github.com/TurtleTech-ehf/ookcite-ssg/commit/71ebcf6f47652d9291af63908bb16d6dcfe7652a)) - [@HaoZeke](https://github.com/HaoZeke)
+#### CI & Automation
+- audit history for files at or above 1M - ([e15c71f](https://github.com/TurtleTech-ehf/ookcite-ssg/commit/e15c71fe818f68bff06057e9ccd15cce406aeda9)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v0.2.5](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.2.4..v0.2.5) - 2026-12-23
 #### Bug Fixes
 - (**core**) start lists on pages that arrive later, and keep copies apart - ([032c373](https://github.com/TurtleTech-ehf/ookcite-ssg/commit/032c3730f20b7325cc094b4ae3e38f878aadd1c5)) - [@HaoZeke](https://github.com/HaoZeke)

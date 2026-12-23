@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use sphinx-ookcite in your documentation, please cite it as below."
 title: "sphinx-ookcite"
-version: "0.2.5"
+version: "0.2.6"
 date-released: "2026-12-23"
 repository-code: "https://github.com/TurtleTech-ehf/ookcite-ssg"
 url: "https://ookcite.turtletech.us/docs/"
