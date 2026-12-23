@@ -9,6 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from shared import SHARED
 
+# Tokens of real collections, as the documentation uses them.
+TOKENS = {"y5LhzzlOEYdo": "antics", "MIBWB7dXfZki": "mixed", "-ncrROvWhZuA": "mixed"}
+
 
 class Api:
     def __init__(self, server: ThreadingHTTPServer) -> None:
@@ -22,7 +25,8 @@ class Api:
 class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parts = self.path.strip("/").split("/")
-        name = parts[3].removeprefix("shared-") if len(parts) > 3 else ""
+        token = parts[3] if len(parts) > 3 else ""
+        name = TOKENS.get(token, token.removeprefix("shared-"))
         suffix = ".bib" if parts[-1] == "export.bib" else ".json"
         path = SHARED / "collections" / f"{name}{suffix}"
         found = path.is_file()

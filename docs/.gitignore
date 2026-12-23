@@ -1,4 +1,5 @@
 /source/*.rst
 /source/**/*.rst
+/source/CITATION.cff
 /_build/
 /.org-timestamps/

@@ -392,7 +392,7 @@ class OokCiteCardDirective(SphinxDirective):
             except ValueError as exc:
                 return [self.state.document.reporter.error(str(exc), line=self.lineno)]
             except FileNotFoundError:
-                msg = f"sphinx-ookcite: CITATION.cff not found at {cff_rel!r}"
+                msg = f"sphinx-ookcite: no CITATION.cff at {cff_rel!r} inside the source directory"
                 return [self.state.document.reporter.error(msg, line=self.lineno)]
             self.env.note_dependency(str(cff_path))
             meta = load_citation_cff(cff_path)

@@ -30,7 +30,10 @@ else
   shopt -s nullglob
   for org in "$ORG_DIR"/*.org; do
     base="$(basename "$org" .org)"
-    pandoc -f org -t rst --wrap=preserve --columns=400 -o "$OUT_DIR/${base}.rst" "$org"
+    # Only a standalone document keeps "#+title:".
+    title=(-s)
+    if grep -qi '^#+options:.*title:nil' "$org"; then title=(); fi
+    pandoc -f org -t rst "${title[@]}" --wrap=preserve --columns=400 -o "$OUT_DIR/${base}.rst" "$org"
     # Pandoc omits a blank line immediately after raw rst export blocks in some versions.
     python3 - "$OUT_DIR/${base}.rst" <<'PY'
 import re, sys

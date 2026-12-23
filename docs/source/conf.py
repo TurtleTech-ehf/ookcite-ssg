@@ -22,7 +22,6 @@ ookcite_collections = {
 }
 
 html_theme = "shibuya"
-html_static_path = ["_static"]
 html_theme_options = {
     "accent_color": "teal",
     "dark_code": True,
