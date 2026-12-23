@@ -7,7 +7,17 @@
 {{- $heading := .Get "heading" | default "How to cite" -}}
 {{- $key := .Get "key" | default (printf "ref%s" $year) -}}
 {{- $appBase := .Get "app_base" | default "https://ookcite.turtletech.us" -}}
-{{- $bib := printf "@misc{%s,\n  title = {{%s}},\n  author = {%s},\n  year = {%s},\n  doi = {%s},\n  url = {%s},\n}" $key $title $authors $year $doi $url -}}
+{{- $bib := printf "@misc{%s,\n" (replaceRE `[^A-Za-z0-9_:-]` "" $key | default "ref") -}}
+{{- with partial "ookcite/bib-value.html" (dict "value" $title) -}}
+  {{- $bib = printf "%s  title = {{%s}},\n" $bib . -}}
+{{- end -}}
+{{- range slice (slice "author" $authors) (slice "year" $year) (slice "doi" $doi) (slice "url" $url) -}}
+  {{- $field := index . 0 -}}
+  {{- with partial "ookcite/bib-value.html" (dict "value" (index . 1) "url" (in (slice "doi" "url") $field)) -}}
+    {{- $bib = printf "%s  %s = {%s},\n" $bib $field . -}}
+  {{- end -}}
+{{- end -}}
+{{- $bib = printf "%s}" $bib -}}
 
 <aside class="ookcite-card">
   <div class="ook-card-head">

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -48,3 +49,20 @@ def test_card_links_quote_the_doi(tmp_path: Path) -> None:
     ).read_text(encoding="utf-8")
     assert 'href="https://doi.org/10.1000/a%3Fb%23c%3Cd%3E"' in html
     assert "app?q=10.1000%2fa%3fb%23c%3cd%3e" in html.lower().replace("%2F", "%2f")
+
+
+def test_card_bibtex_has_no_commands(tmp_path: Path) -> None:
+    card = (
+        '{{< ookcite-cite title="100% of $x_1$ & {DNA} ^^5cinput \\\\input{x}" authors="A # B" '
+        'year="2026" url="https://example.org/~a%20b?c=1&d#e" >}}'
+    )
+    html = (build(tmp_path, card) / "index.html").read_text(encoding="utf-8")
+    bib = unescape(html.split("<pre><code>")[1].split("</code>")[0])
+    assert bib == (
+        "@misc{ref2026,\n"
+        "  title = {{100 of \\$x\\_1\\$ \\& DNA "
+        "\\textasciicircum{}\\textasciicircum{}5cinput inputx}},\n"
+        "  author = {A \\# B},\n"
+        "  year = {2026},\n"
+        "  url = {https://example.org/\\%7Ea\\%20b?c=1\\&d\\#e},\n}"
+    )

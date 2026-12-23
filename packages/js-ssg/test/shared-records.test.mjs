@@ -7,7 +7,7 @@ import { esc, renderCollectionHtml } from "../src/index.mjs";
 const read = (kind, name) =>
   JSON.parse(fs.readFileSync(new URL(`../../../tests/shared/${kind}/${name}.json`, import.meta.url), "utf8"));
 
-for (const name of ["antics", "mixed", "shapes", "hostile", "empty"]) {
+for (const name of ["antics", "mixed", "shapes", "hostile", "empty", "tex"]) {
   test(`the ${name} collection keeps titles, authors and dates`, () => {
     const expected = read("expected", name);
     const html = renderCollectionHtml({ token: "DemoTok123", payload: read("collections", name) });

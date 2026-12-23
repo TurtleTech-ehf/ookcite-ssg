@@ -1,4 +1,4 @@
--- Quarto Lua extension for OokCite: {{< ookcite-collection >}}, {{< ookcite-bib >}}, {{< ookcite-cite >}}
+-- Quarto Lua extension for OokCite: {{< ookcite-collection >}}, {{< ookcite-bib >}}
 
 local DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
 local DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
@@ -207,28 +207,46 @@ local function normalize_entries(payload)
   return out
 end
 
-local function render_collection_html(token, kwargs)
-  local api_base = (kwargs["api-base"] and pandoc.utils.stringify(kwargs["api-base"])) or DEFAULT_API_BASE
-  local app_base = (kwargs["app-base"] and pandoc.utils.stringify(kwargs["app-base"])) or DEFAULT_APP_BASE
-  local group = (kwargs["group"] and pandoc.utils.stringify(kwargs["group"])) or "year"
-  local title = (kwargs["title"] and pandoc.utils.stringify(kwargs["title"])) or ("OokCite Collection (" .. token .. ")")
-  local facets = (kwargs["facets"] and pandoc.utils.stringify(kwargs["facets"])) or "true"
-  local limit = (kwargs["limit"] and pandoc.utils.stringify(kwargs["limit"])) or "0"
-  local shared_url = app_base:gsub("/$", "") .. "/shared/" .. token
-  local export_url = api_base:gsub("/$", "") .. "/api/v1/shared/" .. token .. "/export.bib"
+-- Quarto hands over an empty value for an option that is not there.
+local function option(kwargs, name, default)
+  local value = kwargs[name] and pandoc.utils.stringify(kwargs[name]) or ""
+  return value ~= "" and value or default
+end
 
-  local raw_json = fetch_url(api_base:gsub("/$", "") .. "/api/v1/shared/" .. token)
+local function links_of(token, kwargs)
+  local api_base = option(kwargs, "api-base", DEFAULT_API_BASE):gsub("/$", "")
+  local app_base = option(kwargs, "app-base", DEFAULT_APP_BASE):gsub("/$", "")
+  local api_url = api_base .. "/api/v1/shared/" .. token
+  return {
+    api_base = api_base,
+    app_base = app_base,
+    api = api_url,
+    bib = api_url .. "/export.bib",
+    shared = app_base .. "/shared/" .. token,
+  }
+end
+
+local function render_collection_html(token, kwargs)
+  local links = links_of(token, kwargs)
+  local custom_title = option(kwargs, "title", "")
+  local title = custom_title ~= "" and custom_title or ("OokCite Collection (" .. token .. ")")
+  local limit = math.max(0, math.floor(tonumber(option(kwargs, "limit", "0")) or 0))
+
+  local raw_json = fetch_url(links.api)
   local data_script = ""
   local count_html = ""
-  local body_html = '<div class="ook-empty">Loading references from <a href="' .. esc_html(shared_url) .. '" target="_blank" rel="noopener">OokCite</a>&hellip;</div>'
+  local body_html = '<div class="ook-empty">Loading references from <a href="' .. esc_html(links.shared) .. '" target="_blank" rel="noopener">OokCite</a>&hellip;</div>'
 
   if raw_json and pandoc and pandoc.json then
     local ok, decoded = pcall(pandoc.json.decode, raw_json)
     if ok and type(decoded) == "table" then
-      if decoded.name and (not kwargs["title"]) then
-        title = tostring(decoded.name)
+      if custom_title == "" and text(decoded.name) ~= "" then
+        title = text(decoded.name)
       end
       local entries = normalize_entries(decoded)
+      for i = #entries, limit > 0 and limit + 1 or math.huge, -1 do
+        entries[i] = nil
+      end
       body_html = '<div class="ook-empty">No references.</div>'
       data_script = '<script type="application/json" data-ook-data="1">' .. (#entries > 0 and script_json(entries) or "[]") .. '</script>'
       if #entries > 0 then
@@ -246,42 +264,57 @@ local function render_collection_html(token, kwargs)
 
   return table.concat({
     '<div class="ookcite-widget ookcite-widget--rich">',
-    '<div class="ookcite-shell" data-ook-token="' .. esc_html(token) .. '" data-ook-name="' .. esc_html(title) .. '" data-ook-custom-title="' .. esc_html(title) .. '" data-ook-api="' .. esc_html(api_base:gsub("/$", "")) .. '" data-ook-app="' .. esc_html(app_base:gsub("/$", "")) .. '" data-ook-group="' .. esc_html(group) .. '" data-ook-facets="' .. esc_html(facets) .. '" data-ook-limit="' .. esc_html(limit) .. '">',
+    '<div class="ookcite-shell" data-ook-token="' .. esc_html(token) .. '" data-ook-name="' .. esc_html(title) .. '"',
+    ' data-ook-custom-title="' .. esc_html(custom_title) .. '"',
+    ' data-ook-api="' .. esc_html(links.api_base) .. '" data-ook-app="' .. esc_html(links.app_base) .. '"',
+    ' data-ook-group="' .. esc_html(option(kwargs, "group", "year")) .. '"',
+    ' data-ook-search="' .. esc_html(option(kwargs, "search", "true")) .. '"',
+    ' data-ook-facets="' .. esc_html(option(kwargs, "facets", "true")) .. '" data-ook-limit="' .. limit .. '">',
     '<div class="ook-header"><div class="ook-heading-wrap"><span class="ook-title">' .. esc_html(title) .. '</span>' .. count_html .. '</div>',
-    '<div class="ook-actions"><a class="ook-btn" href="' .. esc_html(export_url) .. '" download="' .. esc_html(token) .. '.bib">Export .bib</a>',
-    '<a class="ook-btn ook-btn--primary" href="' .. esc_html(shared_url) .. '" target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a></div></div>',
+    '<div class="ook-actions"><a class="ook-btn" href="' .. esc_html(links.bib) .. '" download="' .. esc_html(token) .. '.bib">Export .bib</a>',
+    '<a class="ook-btn ook-btn--primary" href="' .. esc_html(links.shared) .. '" target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a></div></div>',
     '<div class="ook-controls"></div>',
     '<div class="ook-body">' .. body_html .. '</div>',
     data_script,
-    '<div class="ook-footer"><span>Filter or select entries to export .bib / CSL-JSON</span><span>Powered by <a href="' .. esc_html(app_base:gsub("/$", "")) .. '/" target="_blank" rel="noopener">OokCite</a></span></div>',
+    '<div class="ook-footer"><span>Filter or select entries to export .bib / CSL-JSON</span><span>Powered by <a href="' .. esc_html(links.app_base) .. '/" target="_blank" rel="noopener">OokCite</a></span></div>',
     '</div></div>',
   })
 end
 
+local function token_of(args)
+  return validate_token(args[1] and pandoc.utils.stringify(args[1]) or "")
+end
+
+local function is_html()
+  return not (quarto and quarto.doc) or quarto.doc.is_format("html") or quarto.doc.is_format("html:js")
+end
+
 return {
   ["ookcite-collection"] = function(args, kwargs, _meta)
-    local raw = args[1] and pandoc.utils.stringify(args[1]) or ""
-    local token = validate_token(raw)
-    ensure_html_deps()
-    if quarto and quarto.doc and quarto.doc.is_format("latex") then
-      local app_base = DEFAULT_APP_BASE
-      return pandoc.RawBlock("latex", "\\href{" .. app_base .. "/shared/" .. token .. "}{OokCite Collection (" .. token .. ")}")
+    local token = token_of(args)
+    kwargs = kwargs or {}
+    if not is_html() then
+      -- Pandoc writes the link and quotes it for the format at hand.
+      local title = option(kwargs, "title", "OokCite Collection (" .. token .. ")")
+      return pandoc.Para({ pandoc.Link({ pandoc.Str(title) }, links_of(token, kwargs).shared) })
     end
-    return pandoc.RawBlock("html", render_collection_html(token, kwargs or {}))
+    ensure_html_deps()
+    return pandoc.RawBlock("html", render_collection_html(token, kwargs))
   end,
 
   ["ookcite-bib"] = function(args, kwargs, _meta)
-    local raw = args[1] and pandoc.utils.stringify(args[1]) or ""
-    local token = validate_token(raw)
+    local token = token_of(args)
+    local links = links_of(token, kwargs or {})
+    local bib = fetch_url(links.bib) or ("% Fetch from " .. links.bib .. "\n")
+    if not is_html() then
+      return pandoc.CodeBlock(bib, { class = "bibtex" })
+    end
     ensure_html_deps()
-    local api_base = DEFAULT_API_BASE
-    local app_base = DEFAULT_APP_BASE
-    local bib = fetch_url(api_base .. "/api/v1/shared/" .. token .. "/export.bib") or ("% Fetch from " .. api_base .. "/api/v1/shared/" .. token .. "/export.bib\n")
     local html = table.concat({
       '<div class="ookcite-bib-block"><div class="ook-bib-head"><span class="ook-title">BibTeX (' .. esc_html(token) .. ')</span>',
       '<div class="ook-actions"><button type="button" class="ook-btn" data-ook-copy-text="' .. esc_html(bib) .. '">Copy .bib</button>',
-      '<a class="ook-btn" href="' .. esc_html(api_base .. "/api/v1/shared/" .. token .. "/export.bib") .. '" download="' .. esc_html(token) .. '.bib">Download .bib</a>',
-      '<a class="ook-btn ook-btn--primary" href="' .. esc_html(app_base .. "/shared/" .. token) .. '" target="_blank" rel="noopener">Open in OokCite &rarr;</a></div></div>',
+      '<a class="ook-btn" href="' .. esc_html(links.bib) .. '" download="' .. esc_html(token) .. '.bib">Download .bib</a>',
+      '<a class="ook-btn ook-btn--primary" href="' .. esc_html(links.shared) .. '" target="_blank" rel="noopener">Open in OokCite &rarr;</a></div></div>',
       '<details class="ook-bib-details"><summary>BibTeX source (' .. esc_html(token) .. '.bib)</summary><pre class="ook-bib-pre"><code>' .. esc_html(bib) .. '</code></pre></details></div>',
     })
     return pandoc.RawBlock("html", html)

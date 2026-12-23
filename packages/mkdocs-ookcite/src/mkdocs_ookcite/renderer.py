@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from ._records import doi_url, normalize_records, query_value, script_json
+from ._records import bib_entry, bib_text, doi_url, normalize_records, query_value, script_json
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
@@ -209,16 +209,10 @@ def render_cite_card_html(opts: dict[str, str], *, app_base: str) -> str:
     doi = opts.get("doi", "")
     url = opts.get("url", "")
     key = re.sub(r"[^a-z0-9]", "", f"{authors.split()[0] if authors else 'ref'}{year}").lower()
-    bib = "\n".join(
-        [
-            f"@software{{{key},",
-            f"  title = {{{{{title}}}}},",
-            *([] if not authors else [f"  author = {{{authors}}},"]),
-            *([] if not year else [f"  year = {{{year}}},"]),
-            *([] if not doi else [f"  doi = {{{doi}}},"]),
-            *([] if not url else [f"  url = {{{url}}},"]),
-            "}",
-        ]
+    bib = bib_entry(
+        key,
+        {"entry_type": "software", "title": title, "year": year, "doi": doi, "url": url},
+        [bib_text(name) for name in re.split(r"\s+and\s+|;", authors)],
     )
     cit = " ".join(p for p in (authors, f"({year})" if year else "", f"{title}.", f"doi:{doi}" if doi else url) if p)
     actions = [f'<button type="button" class="ook-badge" data-ook-copy-text="{esc(bib)}">Copy BibTeX</button>']

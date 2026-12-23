@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._records import doi_url, normalize_record
+from ._records import bib_entry, doi_url, normalize_record
 from ._records import split_name as _author_parts
 
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
@@ -100,7 +100,7 @@ class CollectionEntry:
             "cite_key": self.resolved_key,
             "title": self.title,
             "authors": list(self.authors),
-            "names": list(self.names),
+            "names": list(self.names or (_author_parts(author) for author in self.authors)),
             "year": self.year,
             "venue": self.venue,
             "doi": self.doi,
@@ -158,32 +158,7 @@ class CollectionEntry:
         return obj
 
     def to_bibtex(self) -> str:
-        if self.bibtex.strip():
-            return self.bibtex.strip()
-        key = self.resolved_key
-        etype = self.entry_type.strip() or "article"
-        lines = [f"@{etype}{{{key},"]
-        if self.title:
-            lines.append(f"  title = {{{{{self.title}}}}},")
-        if self.authors:
-            lines.append(f"  author = {{{' and '.join(self.authors)}}},")
-        if self.venue:
-            venue_field = "booktitle" if etype in {"inproceedings", "incollection"} else "journal"
-            lines.append(f"  {venue_field} = {{{self.venue}}},")
-        if self.year is not None:
-            lines.append(f"  year = {{{self.year}}},")
-        if self.volume:
-            lines.append(f"  volume = {{{self.volume}}},")
-        if self.issue:
-            lines.append(f"  number = {{{self.issue}}},")
-        if self.pages:
-            lines.append(f"  pages = {{{self.pages}}},")
-        if self.doi:
-            lines.append(f"  doi = {{{self.doi}}},")
-        if self.url:
-            lines.append(f"  url = {{{self.url}}},")
-        lines.append("}")
-        return "\n".join(lines)
+        return bib_entry(self.resolved_key, self.to_dict())
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ const read = (kind, name) =>
   JSON.parse(fs.readFileSync(new URL(`../../../tests/shared/${kind}/${name}.json`, import.meta.url), "utf8"));
 
 // The records in tests/shared are the ones every plugin has to read the same way.
-for (const name of ["antics", "mixed", "shapes", "hostile", "empty"]) {
+for (const name of ["antics", "mixed", "shapes", "hostile", "empty", "tex"]) {
   test(`the ${name} collection is read like every plugin reads it`, () => {
     const expected = read("expected", name);
     const records = core.normalizeEntries(read("collections", name));
@@ -47,3 +47,10 @@ test("links quote the characters old DOIs contain", () => {
   assert.ok(card.includes('href="https://doi.org/10.1000/a%3Fb%23c&amp;d%3Ce%3E"'), card);
   assert.ok(card.includes('href="https://ookcite.example/app?q=10.1000%2Fa%3Fb%23c%26d%3Ce%3E"'), card);
 });
+
+for (const name of ["mixed", "shapes", "tex"]) {
+  test(`BibTeX of the ${name} collection is the one Sphinx writes`, () => {
+    const expected = fs.readFileSync(new URL(`../../../tests/shared/expected/${name}.bib`, import.meta.url), "utf8");
+    assert.equal(core.exportSubsetBibtex(core.normalizeEntries(read("collections", name))), expected);
+  });
+}

@@ -1,0 +1,73 @@
+{
+ "name": "$\\input{x}$ & ^^5cinput",
+ "entries": [
+  {
+   "metadata": {
+    "title": "^^5cinput^^7b/etc/passwd^^7d",
+    "authors": [
+     {
+      "literal": "Smith and Sons"
+     },
+     {
+      "given": "Ada",
+      "family": "King and Lovelace"
+     }
+    ],
+    "date": {
+     "year": 2025
+    },
+    "citation_key": "notation"
+   }
+  },
+  {
+   "metadata": {
+    "title": "100% of $x_1$ & #2 ~ {DNA} \\alpha",
+    "authors": [
+     {
+      "given": "Sayam",
+      "family": "Sen Gupta"
+     },
+     {
+      "literal": "Plato"
+     }
+    ],
+    "date": {
+     "year": 2024
+    },
+    "citation_key": "special_key",
+    "journal": "Science & Engineering",
+    "volume": "3#",
+    "issue": "3&4",
+    "pages": "1–9",
+    "doi": "10.1007/978-3-030-01569-5_7"
+   }
+  },
+  {
+   "metadata": {
+    "title": "T}}\n}\n@preamble{{\\immediate\\write18{id}}}\n@misc{a, title={{Z",
+    "authors": [
+     "Ann\n}\n@preamble{{\\input{/etc/passwd}}}"
+    ],
+    "date": {
+     "year": 2023
+    },
+    "citation_key": "x\n}\n@preamble{{y}}",
+    "entry_type": "@preamble",
+    "bibtex": "@preamble{{\\immediate\\write18{id}}}",
+    "url": "https://example.org/~a/b%20c}%\n@x?d_e=1&f=2#g"
+   }
+  },
+  {
+   "metadata": {
+    "title": "[Letter] to the editor",
+    "date": {
+     "year": 2022
+    },
+    "citation_key": "thesis",
+    "entry_type": "Thesis",
+    "institution": "Princeton University",
+    "pages": "12-15, 20"
+   }
+  }
+ ]
+}

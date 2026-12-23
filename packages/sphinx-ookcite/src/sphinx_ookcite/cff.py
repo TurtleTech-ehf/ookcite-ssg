@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ._records import doi_url
+from ._records import bib_entry, bib_key, bib_name, bib_text, doi_url, split_name
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,8 @@ class CitationMeta:
     cite_key: str = ""
     bibtex: str = ""
     message: str = ""
+    # The parts of each author, when the source has them.
+    names: tuple[dict[str, str], ...] = ()
 
     def formatted_authors(self) -> str:
         return ", ".join(self.authors)
@@ -67,76 +70,19 @@ class CitationMeta:
         return obj
 
     def to_bibtex(self) -> str:
-        # Never emit ``bibtex`` verbatim: that field is a second channel for
-        # ``@preamble`` / ``\\write18`` that the visible card does not show.
-        etype = _bib_type(self.entry_type)
-        key = _bib_key(self.cite_key) or _bib_key(
-            _default_key(self.authors, self.year, self.title)
-        )
-        key = key or "ref"
-        lines = [f"@{etype}{{{key},"]
-        title = _bib_atom(self.title)
-        if title:
-            lines.append(f"  title = {{{{{title}}}}},")
-        authors = [atom for atom in (_bib_atom(author) for author in self.authors) if atom]
-        if authors:
-            lines.append(f"  author = {{{' and '.join(authors)}}},")
-        venue = _bib_atom(self.venue)
-        if venue:
-            field = "journal" if etype == "article" else "booktitle"
-            lines.append(f"  {field} = {{{venue}}},")
-        version = _bib_atom(self.version)
-        if version:
-            lines.append(f"  version = {{{version}}},")
-        if self.year is not None:
-            year = _bib_atom(self.year)
-            if year:
-                lines.append(f"  year = {{{year}}},")
-        doi = _bib_atom(self.doi)
-        if doi:
-            lines.append(f"  doi = {{{doi}}},")
-        url = _bib_atom(self.url)
-        if url:
-            lines.append(f"  url = {{{url}}},")
-        lines.append("}")
-        return "\n".join(lines)
+        # ``bibtex`` is not used: that field is a second channel for ``@preamble``
+        # and ``\\write18`` that the visible card does not show.
+        key = bib_key(self.cite_key) or _default_key(self.authors, self.year, self.title)
+        names = [
+            bib_name(name) if " " in name.get("family", " ") else bib_text(author)
+            for author, name in zip(self.authors, self.names, strict=True)
+        ] if self.names else [_one_author(author) for author in self.authors]
+        return bib_entry(key, dataclasses.asdict(self), names)
 
 
-_BIB_TYPES = frozenset(
-    {
-        "article",
-        "book",
-        "booklet",
-        "conference",
-        "inbook",
-        "incollection",
-        "inproceedings",
-        "manual",
-        "mastersthesis",
-        "misc",
-        "phdthesis",
-        "proceedings",
-        "software",
-        "techreport",
-        "unpublished",
-    }
-)
-
-
-def _bib_atom(value: object) -> str:
-    """Drop characters that close a BibTeX value or start a TeX comment."""
-    text = "" if value is None else str(value)
-    text = re.sub(r"[\r\n\u2028\u2029]+", " ", text)
-    return re.sub(r"[\\{}%]", "", text).strip()
-
-
-def _bib_key(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_:-]", "", value)
-
-
-def _bib_type(value: str) -> str:
-    etype = value.strip().lower()
-    return etype if etype in _BIB_TYPES else "misc"
+def _one_author(author: str) -> str:
+    name = bib_text(author)
+    return f"{{{name}}}" if re.search(r"\sand\s", name, flags=re.IGNORECASE) else name
 
 
 def _default_key(authors: tuple[str, ...], year: int | None, title: str) -> str:
@@ -150,23 +96,30 @@ def _default_key(authors: tuple[str, ...], year: int | None, title: str) -> str:
     return f"{clean_surname}{year_s}{clean_title}"
 
 
-def _extract_cff_authors(raw_authors: Any) -> tuple[str, ...]:
+def _extract_cff_authors(raw_authors: Any) -> tuple[tuple[str, dict[str, str]], ...]:
+    """Read authors as the text to show and the parts of the name."""
     if not isinstance(raw_authors, list):
         return ()
-    out: list[str] = []
+    out: list[tuple[str, dict[str, str]]] = []
     for entry in raw_authors:
         if isinstance(entry, str) and entry.strip():
-            out.append(entry.strip())
+            out.append((entry.strip(), split_name(entry)))
         elif isinstance(entry, dict):
             if entry.get("name"):
-                out.append(str(entry["name"]).strip())
+                name = str(entry["name"]).strip()
+                out.append((name, {"literal": name}))
                 continue
             given = str(entry.get("given-names") or "").strip()
             particle = str(entry.get("name-particle") or "").strip()
             family = str(entry.get("family-names") or "").strip()
-            parts = [p for p in (given, particle, family) if p]
-            if parts:
-                out.append(" ".join(parts))
+            suffix = str(entry.get("name-suffix") or "").strip()
+            surname = " ".join(p for p in (particle, family) if p)
+            shown = " ".join(p for p in (given, surname, suffix) if p)
+            if surname and given:
+                parts = {"family": f"{surname}, {suffix}" if suffix else surname, "given": given}
+                out.append((shown, parts))
+            elif shown:
+                out.append((shown, {"literal": shown}))
     return tuple(out)
 
 
@@ -325,7 +278,7 @@ def load_citation_cff(path: Path) -> CitationMeta:
 
     return CitationMeta(
         title=title,
-        authors=authors,
+        authors=tuple(shown for shown, _parts in authors),
         year=year,
         venue=venue,
         version=version,
@@ -333,4 +286,5 @@ def load_citation_cff(path: Path) -> CitationMeta:
         url=url,
         entry_type=entry_type,
         message=message,
+        names=tuple(parts for _shown, parts in authors),
     )

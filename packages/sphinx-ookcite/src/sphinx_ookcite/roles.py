@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from docutils import nodes
+from docutils.utils import unescape
 
 from ._records import doi_url, query_value
 from .client import DOI_RE, CollectionEntry, SharedCollection, validate_token
@@ -53,6 +54,8 @@ def ookcite_role(
     app_base = str(env.config.ookcite_app_base).rstrip("/")
     style = str(env.config.ookcite_citation_style).strip().lower()
 
+    # Docutils marks backslash escapes with null characters.
+    text = unescape(text)
     match = EXPLICIT_TITLE_RE.match(text.strip())
     if match:
         custom_label = match.group(1).strip()

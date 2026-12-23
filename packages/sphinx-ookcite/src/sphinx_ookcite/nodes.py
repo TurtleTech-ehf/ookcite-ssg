@@ -438,24 +438,34 @@ def visit_collection_text(self: Any, node: OokCiteCollectionNode) -> None:
     raise nodes.SkipNode
 
 
+def _tex(visitor: Any, text: str) -> str:
+    """Quote text for TeX, which stops at control characters and U+2028."""
+    return visitor.encode(re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", text))
+
+
+def _tex_key(key: str) -> str:
+    """Name a reference for ``\\cite``; TeX characters stay out of the name."""
+    return re.sub(r"[^A-Za-z0-9:.-]", lambda match: f"-{ord(match.group(0)):x}-", key)
+
+
 def visit_collection_latex(self: Any, node: OokCiteCollectionNode) -> None:
     collection: SharedCollection | None = node.get("collection")
     entries: list[CollectionEntry] = list(node.get("filtered_entries", ()))
     app_base = node["app_base"].rstrip("/")
     token = node["token"]
     title = node["title"] or (collection.name if collection else f"OokCite Collection {token}")
-    self.body.append(f"\n\\textbf{{{self.encode(title)}}} ")
-    self.body.append(f"(\\sphinxurl{{{self.encode(app_base)}/shared/{self.encode(token)}}})\n")
+    self.body.append(f"\n\\textbf{{{_tex(self, title)}}} ")
+    self.body.append(f"(\\sphinxurl{{{_tex(self, app_base)}/shared/{_tex(self, token)}}})\n")
     if entries:
         if node["limit"] > 0:
             entries = entries[: node["limit"]]
         self.body.append("\\begin{itemize}\n")
         for e in entries:
-            authors = self.encode(e.formatted_authors())
+            authors = _tex(self, e.formatted_authors())
             yr = f" ({e.year})" if e.year else ""
-            ttl = self.encode(e.title)
-            doi = f" doi:{self.encode(e.doi)}" if e.doi else ""
-            self.body.append(f"\\item {authors}{yr}. {ttl}.{doi}\n")
+            ttl = _tex(self, e.title)
+            doi = f" doi:{_tex(self, e.doi)}" if e.doi else ""
+            self.body.append(f"\\item{{}} {authors}{yr}. {ttl}.{doi}\n")
         self.body.append("\\end{itemize}\n")
     raise nodes.SkipNode
 
@@ -513,6 +523,7 @@ def visit_bib_latex(self: Any, node: OokCiteBibNode) -> None:
     # rewritten so neither the catcode-12 scanner nor commandchars can close
     # the environment early.
     bib = neutralize_sphinx_verbatim(node["bibtex"])
+    bib = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", bib)
     self.body.append("\n\\begin{sphinxVerbatim}\n" + bib + "\n\\end{sphinxVerbatim}\n")
     raise nodes.SkipNode
 
@@ -566,9 +577,9 @@ def visit_bibliography_latex(self: Any, node: OokCiteBibliographyNode) -> None:
     self.body.append("\\begin{thebibliography}{99}\n")
     for e in entries:
         self.body.append(
-            f"\\bibitem{{{self.encode(e.resolved_key)}}} "
-            f"{self.encode(e.formatted_authors())} ({e.year or 'n.d.'}). "
-            f"{self.encode(e.title)}.\n"
+            f"\\bibitem{{{_tex_key(e.resolved_key)}}} "
+            f"{_tex(self, e.formatted_authors())} ({e.year or 'n.d.'}). "
+            f"{_tex(self, e.title)}.\n"
         )
     self.body.append("\\end{thebibliography}\n")
     raise nodes.SkipNode
@@ -638,8 +649,8 @@ def visit_card_text(self: Any, node: OokCiteCardNode) -> None:
 
 def visit_card_latex(self: Any, node: OokCiteCardNode) -> None:
     meta: CitationMeta = node["meta"]
-    heading = self.encode(node.get("heading") or "How to cite")
-    self.body.append(f"\n\\textbf{{{heading}:}} {self.encode(meta.formatted_citation())}\n")
+    heading = _tex(self, node.get("heading") or "How to cite")
+    self.body.append(f"\n\\textbf{{{heading}:}} {_tex(self, meta.formatted_citation())}\n")
     raise nodes.SkipNode
 
 
@@ -673,7 +684,9 @@ def visit_inline_text(self: Any, node: OokCiteInlineNode) -> None:
 
 def visit_inline_latex(self: Any, node: OokCiteInlineNode) -> None:
     if node.get("cite_key") and node["href"].startswith("#"):
-        self.body.append(f"\\cite{{{self.encode(node['cite_key'])}}}")
+        self.body.append(f"\\cite{{{_tex_key(node['cite_key'])}}}")
     else:
-        self.body.append(f"\\sphinxhref{{{self.encode(node['href'])}}}{{{self.encode(node['label'])}}}")
+        # A tilde is an ordinary character in a link.
+        href = _tex(self, node["href"]).replace(r"\textasciitilde{}", "~")
+        self.body.append(f"\\sphinxhref{{{href}}}{{{_tex(self, node['label'])}}}")
     raise nodes.SkipNode

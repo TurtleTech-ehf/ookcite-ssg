@@ -147,31 +147,67 @@
     return surname + year + word;
   }
 
-  // Stored BibTeX is attacker-controlled and is never copied through.
-  // Field text drops TeX breaks (\ { } % and newlines) so a value cannot
-  // close the entry or comment out the rest of the line.
-  var BIB_TYPES = {
-    article: 1,
-    book: 1,
-    booklet: 1,
-    conference: 1,
-    inbook: 1,
-    incollection: 1,
-    inproceedings: 1,
-    manual: 1,
-    mastersthesis: 1,
-    misc: 1,
-    phdthesis: 1,
-    proceedings: 1,
-    software: 1,
-    techreport: 1,
-    unpublished: 1,
+  // The rules for BibTeX are those of packages/core/python/records.py. BibTeX
+  // that came with a record is never copied: it can carry "@preamble" and
+  // commands that the visible reference does not show.
+  var BIB_ALIASES = { thesis: "phdthesis", report: "techreport" };
+  // Field that holds the venue, for each BibTeX entry type.
+  var BIB_VENUES = {
+    article: "journal",
+    book: "publisher",
+    booklet: "howpublished",
+    conference: "booktitle",
+    inbook: "booktitle",
+    incollection: "booktitle",
+    inproceedings: "booktitle",
+    manual: "organization",
+    mastersthesis: "school",
+    misc: "howpublished",
+    phdthesis: "school",
+    proceedings: "publisher",
+    software: "publisher",
+    techreport: "institution",
+    unpublished: "note",
   };
 
-  function bibAtom(value) {
+  function lookup(table, key) {
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  }
+
+  // Plain text that TeX prints and does not obey. Backslashes, braces and
+  // percent signs could end the value or start a command, so they are dropped.
+  // "^" has to go too: TeX reads "^^5c" as a backslash.
+  function bibText(value) {
     return String(value == null ? "" : value)
       .replace(/[\r\n\u2028\u2029]+/g, " ")
-      .replace(/[\\{}%]/g, "");
+      .replace(/[\\{}%\x00-\x08\x0b-\x1f\x7f]/g, "")
+      .replace(/[&#$_]/g, "\\$&")
+      .replace(/\^/g, "\\textasciicircum{}")
+      .replace(/~/g, "\\textasciitilde{}")
+      .trim();
+  }
+
+  // A URL or DOI that stays usable after TeX read it.
+  function bibUrl(value) {
+    return String(value == null ? "" : value)
+      .replace(/[\\{}\s\x00-\x1f\x7f]/g, "")
+      .replace(/%(?![0-9A-Fa-f]{2})/g, "")
+      .replace(/\^/g, "%5E")
+      .replace(/~/g, "%7E")
+      .replace(/\$/g, "%24")
+      .replace(/[&#_%]/g, "\\$&");
+  }
+
+  // Braces keep a name together that BibTeX would split.
+  function bibName(parts) {
+    var family = bibText(parts.family);
+    var given = bibText(parts.given);
+    if (family && given) {
+      var name = family + ", " + given;
+      return /\sand\s/i.test(name) ? "{" + name + "}" : name;
+    }
+    var whole = bibText(parts.literal) || family || given;
+    return /[\s,]/.test(whole) ? "{" + whole + "}" : whole;
   }
 
   function bibKey(value) {
@@ -180,7 +216,8 @@
 
   function bibType(value) {
     var etype = String(value || "").trim().toLowerCase();
-    return lookup(BIB_TYPES, etype) ? etype : "misc";
+    etype = lookup(BIB_ALIASES, etype) || etype;
+    return lookup(BIB_VENUES, etype) ? etype : "misc";
   }
 
   function safeHttpUrl(value) {
@@ -197,31 +234,23 @@
 
   function entryToBibtex(entry) {
     var etype = bibType(entry.entry_type || entry.type || "article");
-    var key = bibKey(makeCiteKey(entry));
-    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(bibAtom).filter(Boolean);
-    var venue = bibAtom(entry.venue || entry.journal || "");
-    var lines = ["@" + etype + "{" + key + ","];
-    var title = bibAtom(entry.title);
-    if (title) lines.push("  title = {{" + title + "}},");
-    if (authors.length) lines.push("  author = {" + authors.join(" and ") + "},");
-    if (venue) {
-      var field = etype === "inproceedings" || etype === "incollection" ? "booktitle" : "journal";
-      lines.push("  " + field + " = {" + venue + "},");
-    }
-    var year = bibAtom(entry.year);
-    if (year) lines.push("  year = {" + year + "},");
-    var volume = bibAtom(entry.volume);
-    if (volume) lines.push("  volume = {" + volume + "},");
-    var number = bibAtom(entry.issue || entry.number);
-    if (number) lines.push("  number = {" + number + "},");
-    var pages = bibAtom(entry.pages);
-    if (pages) lines.push("  pages = {" + pages + "},");
-    var doi = bibAtom(entry.doi);
-    if (doi) lines.push("  doi = {" + doi + "},");
-    var url = bibAtom(entry.url);
-    if (url) lines.push("  url = {" + url + "},");
-    lines.push("}");
-    return lines.join("\n");
+    var title = bibText(entry.title);
+    var pages = String(entry.pages || "").replace(/([^\s\-\u2013])\s*[-\u2013]+\s*(?=[^\s\-\u2013])/g, "$1--");
+    var fields = [
+      ["title", title ? "{" + title + "}" : ""],
+      ["author", entryNames(entry).map(bibName).filter(Boolean).join(" and ")],
+      [BIB_VENUES[etype], bibText(entry.venue || entry.journal)],
+      ["year", bibText(entry.year)],
+      ["volume", bibText(entry.volume)],
+      ["number", bibText(entry.issue || entry.number)],
+      ["pages", bibText(pages)],
+      ["doi", bibUrl(entry.doi)],
+      ["url", bibUrl(entry.url)],
+    ];
+    var lines = fields.filter(function (field) { return field[1]; }).map(function (field) {
+      return "  " + field[0] + " = {" + field[1] + "},";
+    });
+    return ["@" + etype + "{" + bibKey(makeCiteKey(entry)) + ","].concat(lines, "}").join("\n");
   }
 
   // Entry types of the API and of BibTeX, as CSL 1.0.2 names them.
@@ -244,10 +273,6 @@
     thesis: "thesis",
     unpublished: "manuscript",
   };
-
-  function lookup(table, key) {
-    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
-  }
 
   function entryToCsl(entry) {
     var csl = {

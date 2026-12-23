@@ -1,4 +1,4 @@
-"""Read entries of the public OokCite API and write them into HTML safely.
+"""Read entries of the public OokCite API and write them into HTML and BibTeX safely.
 
 This file is shared: edit ``packages/core/python/records.py`` and run
 ``scripts/sync_assets.py``. The browser script, the Ruby, PHP and Lua plugins
@@ -158,3 +158,94 @@ def doi_url(doi: str) -> str:
 def query_value(value: str) -> str:
     """Quote a value for the query part of a URL."""
     return quote(value, safe="")
+
+
+# Entry types of the API that BibTeX has another name for.
+_BIB_ALIASES = {"thesis": "phdthesis", "report": "techreport"}
+# Field that holds the venue, for each BibTeX entry type.
+_BIB_VENUES = {
+    "article": "journal",
+    "book": "publisher",
+    "booklet": "howpublished",
+    "conference": "booktitle",
+    "inbook": "booktitle",
+    "incollection": "booktitle",
+    "inproceedings": "booktitle",
+    "manual": "organization",
+    "mastersthesis": "school",
+    "misc": "howpublished",
+    "phdthesis": "school",
+    "proceedings": "publisher",
+    "software": "publisher",
+    "techreport": "institution",
+    "unpublished": "note",
+}
+
+
+def bib_text(value: Any) -> str:
+    """Write plain text as a BibTeX value that TeX prints and does not obey.
+
+    Backslashes, braces and percent signs could end the value or start a
+    command, so they are dropped. "^" has to go too: TeX reads "^^5c" as a
+    backslash.
+    """
+    text = "" if value is None else str(value)
+    text = re.sub(r"[\r\n\u2028\u2029]+", " ", text)
+    text = re.sub(r"[\\{}%\x00-\x08\x0b-\x1f\x7f]", "", text)
+    text = re.sub(r"[&#$_]", lambda match: "\\" + match.group(0), text)
+    return text.replace("^", "\\textasciicircum{}").replace("~", "\\textasciitilde{}").strip()
+
+
+def bib_url(value: Any) -> str:
+    """Write a URL or DOI as a BibTeX value; it stays usable after TeX read it."""
+    text = re.sub(r"[\\{}\s\x00-\x1f\x7f]", "", "" if value is None else str(value))
+    text = re.sub(r"%(?![0-9A-Fa-f]{2})", "", text)
+    text = text.replace("^", "%5E").replace("~", "%7E").replace("$", "%24")
+    return re.sub(r"[&#_%]", lambda match: "\\" + match.group(0), text)
+
+
+def bib_name(parts: dict[str, str]) -> str:
+    """Write one author. Braces keep a name together that BibTeX would split."""
+    family, given = bib_text(parts.get("family")), bib_text(parts.get("given"))
+    if family and given:
+        name = f"{family}, {given}"
+        return f"{{{name}}}" if re.search(r"\sand\s", name, flags=re.IGNORECASE) else name
+    name = bib_text(parts.get("literal")) or family or given
+    return f"{{{name}}}" if re.search(r"[\s,]", name) else name
+
+
+def bib_type(value: str) -> str:
+    etype = value.strip().lower()
+    etype = _BIB_ALIASES.get(etype, etype)
+    return etype if etype in _BIB_VENUES else "misc"
+
+
+def bib_key(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_:-]", "", value)
+
+
+def bib_entry(key: str, record: dict[str, Any], names: list[str] | None = None) -> str:
+    """Write a record as one BibTeX entry.
+
+    BibTeX that came with a record is never copied: it can carry "@preamble"
+    and commands that the visible reference does not show.
+    """
+    etype = bib_type(str(record.get("entry_type") or "article"))
+    if names is None:
+        names = [bib_name(parts) for parts in record.get("names") or ()]
+    pages = str(record.get("pages") or "")
+    pages = re.sub(r"(?<=[^\s\u2013-])\s*[-\u2013]+\s*(?=[^\s\u2013-])", "--", pages)
+    fields = [
+        ("title", f"{{{title}}}" if (title := bib_text(record.get("title"))) else ""),
+        ("author", " and ".join(name for name in names if name)),
+        (_BIB_VENUES[etype], bib_text(record.get("venue"))),
+        ("version", bib_text(record.get("version"))),
+        ("year", bib_text(record.get("year"))),
+        ("volume", bib_text(record.get("volume"))),
+        ("number", bib_text(record.get("issue"))),
+        ("pages", bib_text(pages)),
+        ("doi", bib_url(record.get("doi"))),
+        ("url", bib_url(record.get("url"))),
+    ]
+    lines = [f"  {name} = {{{value}}}," for name, value in fields if value]
+    return "\n".join([f"@{etype}{{{bib_key(key) or 'ref'},", *lines, "}"])

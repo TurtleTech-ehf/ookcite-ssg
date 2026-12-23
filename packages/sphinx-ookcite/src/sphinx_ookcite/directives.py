@@ -425,6 +425,7 @@ class OokCiteCardDirective(SphinxDirective):
             cite_key=cite_key,
             bibtex=explicit_bibtex,
             message=message,
+            names=meta.names if meta and authors == meta.authors else (),
         )
 
         collection_token = ""
