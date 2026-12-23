@@ -70,3 +70,13 @@ test("an empty selection stays empty instead of loading the whole collection", a
   assert.equal(requests, 0);
   assert.match(window.document.querySelector(".ook-body").textContent, /No references/);
 });
+
+test("a collection loaded in the browser brings its own name", async () => {
+  const answer = { name: "Loaded", entries: ENTRIES };
+  const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(answer) });
+  for (const [attrs, heading] of [['data-ook-custom-title=""', "Loaded"], ['data-ook-custom-title="Mine"', "Placeholder"]]) {
+    const window = open(`${shell(null, attrs).replace("<div class=\"ook-controls\">", '<span class="ook-title">Placeholder</span>$&')}`, { fetch });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(window.document.querySelector(".ook-title").textContent, heading);
+  }
+});

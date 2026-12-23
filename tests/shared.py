@@ -92,6 +92,7 @@ def assert_reads_like(
         assert {key: record.get(key) for key in wanted} == wanted
     for hook in ("ookcite-shell", "ook-controls", "ook-body"):
         assert f'class="{hook}"' in html, "the browser script looks for this"
+    assert 'data-ook-custom-title=""' in html, "a name that nobody chose is not a chosen title"
     page = parse_page(html)
     # "<!--<script>" inside a script element hides everything up to the next
     # "-->", so a "<" may not appear there at all.

@@ -67,7 +67,7 @@ module Jekyll
         # No line may be blank here: Markdown would end the HTML block at it.
         <<~HTML
           <div class="ookcite-widget ookcite-widget--rich">
-            <div class="ookcite-shell" data-ook-token="#{esc(token)}" data-ook-name="#{esc(title)}" data-ook-custom-title="#{esc(title)}" data-ook-api="#{esc(api_base.chomp('/'))}" data-ook-app="#{esc(app_base.chomp('/'))}" data-ook-group="#{esc(group)}" data-ook-search="#{search}" data-ook-facets="#{facets}" data-ook-limit="#{limit}">
+            <div class="ookcite-shell" data-ook-token="#{esc(token)}" data-ook-name="#{esc(title)}" data-ook-custom-title="#{esc(opts['title'])}" data-ook-api="#{esc(api_base.chomp('/'))}" data-ook-app="#{esc(app_base.chomp('/'))}" data-ook-group="#{esc(group)}" data-ook-search="#{search}" data-ook-facets="#{facets}" data-ook-limit="#{limit}">
               <div class="ook-header">
                 <div class="ook-heading-wrap">
                   <span class="ook-title">#{esc(title)}</span>#{count_html}#{desc_html}

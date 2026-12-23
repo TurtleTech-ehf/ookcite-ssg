@@ -70,7 +70,7 @@ export function renderCollectionHtml({
     : "";
 
   return `<div class="ookcite-widget ookcite-widget--rich">
-  <div class="ookcite-shell" data-ook-token="${esc(token)}" data-ook-name="${esc(title)}" data-ook-custom-title="${esc(title)}" data-ook-api="${esc(apiBase.replace(/\/$/, ""))}" data-ook-app="${esc(appBase.replace(/\/$/, ""))}" data-ook-group="${esc(group)}" data-ook-search="${search}" data-ook-facets="${facets}" data-ook-limit="${limit}">
+  <div class="ookcite-shell" data-ook-token="${esc(token)}" data-ook-name="${esc(title)}" data-ook-custom-title="${esc(opts.title)}" data-ook-api="${esc(apiBase.replace(/\/$/, ""))}" data-ook-app="${esc(appBase.replace(/\/$/, ""))}" data-ook-group="${esc(group)}" data-ook-search="${search}" data-ook-facets="${facets}" data-ook-limit="${limit}">
     <div class="ook-header">
       <div class="ook-heading-wrap">
         <span class="ook-title">${esc(title)}</span>${entries.length ? `<span class="ook-count">${entries.length}</span>` : ""}${desc ? `<p class="ook-desc">${esc(desc)}</p>` : ""}

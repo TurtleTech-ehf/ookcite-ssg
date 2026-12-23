@@ -151,7 +151,7 @@ def render_collection_html(
     return (
         '<div class="ookcite-widget ookcite-widget--rich">'
         f'<div class="ookcite-shell" data-ook-token="{esc(token)}" '
-        f'data-ook-name="{esc(alias)}" data-ook-custom-title="{esc(title)}" '
+        f'data-ook-name="{esc(alias)}" data-ook-custom-title="{esc(opts.get("title"))}" '
         f'data-ook-api="{esc(api_base.rstrip("/"))}" data-ook-app="{esc(app_base.rstrip("/"))}" '
         f'data-ook-group="{esc(group)}" data-ook-search="{str(search).lower()}" '
         f'data-ook-facets="{str(facets).lower()}" data-ook-limit="{limit}">'

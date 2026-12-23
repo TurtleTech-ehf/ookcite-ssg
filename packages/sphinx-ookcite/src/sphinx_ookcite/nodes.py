@@ -167,6 +167,7 @@ def _render_rich_shell(
     alias: str,
     title: str,
     description: str,
+    custom_title: str = "",
     app_base: str,
     api_base: str,
     static_bib_href: str,
@@ -282,7 +283,7 @@ def _render_rich_shell(
         f'<div class="ookcite-shell{compact_cls}" '
         f'data-ook-token="{_esc(token)}" '
         f'data-ook-name="{_esc(alias or title)}" '
-        f'data-ook-custom-title="{_esc(title)}" '
+        f'data-ook-custom-title="{_esc(custom_title)}" '
         f'data-ook-api="{_esc(api_base.rstrip("/"))}" '
         f'data-ook-app="{_esc(app_base.rstrip("/"))}" '
         f'data-ook-group="{_esc(group)}" '
@@ -366,6 +367,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
             token=token,
             alias=alias,
             title=title,
+            custom_title=node["title"],
             description=description,
             app_base=app_base,
             api_base=api_base,
@@ -390,6 +392,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
                 token=token,
                 alias=alias,
                 title=title,
+                custom_title=node["title"],
                 description=description,
                 app_base=app_base,
                 api_base=api_base,
