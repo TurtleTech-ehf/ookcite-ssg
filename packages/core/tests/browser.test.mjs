@@ -80,3 +80,10 @@ test("a collection loaded in the browser brings its own name", async () => {
     assert.equal(window.document.querySelector(".ook-title").textContent, heading);
   }
 });
+
+test("the way back from a bibliography survives, and leads only into the site", () => {
+  const backlinks = ["../page.html#ookcite-cite-b2026-1", "javascript:alert(1)#ookcite-cite-x"];
+  const window = open(shell([{ ...ENTRIES[0], backlinks }]));
+  const links = [...window.document.querySelectorAll(".ook-backlinks a")];
+  assert.deepEqual(links.map((el) => el.getAttribute("href")), ["../page.html#ookcite-cite-b2026-1"]);
+});

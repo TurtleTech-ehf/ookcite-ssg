@@ -95,7 +95,7 @@
     var tags = isEmpty(item.tags) ? pick("tags", "keywords") || [] : item.tags;
     if (typeof tags === "string") tags = tags.split(",");
 
-    return {
+    var record = {
       cite_key: text(pick("cite_key", "citation_key", "key")),
       title: text(pick("title")) || "Untitled",
       authors: authors.map(function (author) { return author.name; }),
@@ -113,6 +113,12 @@
       pages: text(pick("pages")),
       tags: Array.isArray(tags) ? tags.map(text).filter(Boolean) : [],
     };
+    // Links from a page bibliography back to the citations.
+    var backlinks = (Array.isArray(item.backlinks) ? item.backlinks : []).filter(function (href) {
+      return /^[^:]*#ookcite-cite-/.test(href);
+    });
+    if (backlinks.length) record.backlinks = backlinks;
+    return record;
   }
 
   function normalizeEntries(payload) {
@@ -477,12 +483,19 @@
       abstractHtml = '<details class="ook-abstract"><summary>Abstract</summary><p>' + escHtml(entry.abstract) + "</p></details>";
     }
 
+    var backlinksHtml = "";
+    if (Array.isArray(entry.backlinks) && entry.backlinks.length) {
+      backlinksHtml = '<span class="ook-backlinks">' + entry.backlinks.map(function (href, i) {
+        return '<a href="' + escHtml(href) + '" title="Jump back to citation ' + (i + 1) + '">&#8617;</a>';
+      }).join("") + "</span>";
+    }
+
     var checked = opts.selectedKeys.has(key) ? " checked" : "";
     return (
       '<li class="ook-entry" id="ookcite-ref-' + escHtml(key) + '" data-ook-key="' + escHtml(key) + '">' +
       '<input type="checkbox" class="ook-select-cb" data-ook-select="' + escHtml(key) + '" aria-label="Select reference"' + checked + ">" +
       '<div class="ook-entry-main">' +
-      titleHtml +
+      titleHtml + backlinksHtml +
       (authorStr ? '<div class="ook-authors">' + escHtml(authorStr) + "</div>" : "") +
       (meta.length ? '<div class="ook-meta">' + meta.join(" &middot; ") + "</div>" : "") +
       (badges.length ? '<div class="ook-badges">' + badges.join("") + "</div>" : "") +

@@ -214,7 +214,7 @@ class OokCiteCollectionDirective(SphinxDirective):
         except ValueError as exc:
             return [self.state.document.reporter.error(str(exc), line=self.lineno)]
         prerender = self.options.get("prerender", cfg.ookcite_prerender)
-        if mode in {"static", "rich"}:
+        if mode == "static":
             prerender = True
 
         collection: SharedCollection | None = None
@@ -347,6 +347,11 @@ class OokCiteBibliographyDirective(SphinxDirective):
         node["api_base"] = cfg.ookcite_api_base
         node["entries"] = ()
         node["backlinks"] = {}
+        bibliographies: dict[str, bool] = getattr(self.env, "ookcite_bibliographies", {})
+        bibliographies[self.env.docname] = node["include_all"] or bibliographies.get(
+            self.env.docname, False
+        )
+        self.env.ookcite_bibliographies = bibliographies
 
         _mark_doc_used(self.env)
         return [node]

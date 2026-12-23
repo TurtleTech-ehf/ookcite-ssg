@@ -137,8 +137,8 @@ def _render_entry_html(
     backlinks_html = ""
     if backlinks:
         anchors = "".join(
-            f'<a href="#{_esc(bid)}" title="Jump back to citation {i + 1}">&#8617;</a>'
-            for i, bid in enumerate(backlinks)
+            f'<a href="{_esc(href)}" title="Jump back to citation {i + 1}">&#8617;</a>'
+            for i, href in enumerate(backlinks)
         )
         backlinks_html = f'<span class="ook-backlinks">{anchors}</span>'
 
@@ -153,11 +153,19 @@ def _render_entry_html(
         f'<li class="ook-entry" id="ookcite-ref-{_esc(key)}" data-ook-key="{_esc(key)}">'
         f'<div class="ook-entry-main">{title_block}{backlinks_html}'
         + (f'<div class="ook-authors">{_esc(authors_str)}</div>' if authors_str else "")
-        + (f'<div class="ook-meta">{" &middot; ".join(meta_parts)}</div>' if meta_parts else "")
+        + (f'<div class="ook-meta">{" &#183; ".join(meta_parts)}</div>' if meta_parts else "")
         + (f'<div class="ook-badges">{"".join(badges)}</div>' if badges else "")
         + abstract_html
         + "</div></li>"
     )
+
+
+def _page_record(entry: CollectionEntry, backlinks_map: dict[str, list[str]]) -> dict[str, Any]:
+    record = entry.to_dict()
+    # The browser script draws the list again and needs the links for that.
+    if backlinks := backlinks_map.get(entry.resolved_key):
+        record["backlinks"] = backlinks
+    return record
 
 
 def _render_rich_shell(
@@ -211,7 +219,7 @@ def _render_rich_shell(
         if token:
             actions.append(
                 f'<a class="ook-btn ook-btn--primary" href="{shared_url}" '
-                f'target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>'
+                f'target="_blank" rel="noopener noreferrer">Open in OokCite &#8594;</a>'
             )
         desc_html = f'<p class="ook-desc">{_esc(description)}</p>' if description else ""
         header_html = (
@@ -268,12 +276,12 @@ def _render_rich_shell(
     else:
         body_html = (
             '<div class="ook-empty">Loading references from '
-            f'<a href="{shared_url}" target="_blank" rel="noopener noreferrer">OokCite</a>&hellip;</div>'
+            f'<a href="{shared_url}" target="_blank" rel="noopener noreferrer">OokCite</a>&#8230;</div>'
         )
 
     json_payload = (
         f'<script type="application/json" data-ook-data="1">'
-        f"{script_json([e.to_dict() for e in shown])}</script>"
+        f"{script_json([_page_record(e, backlinks_map or {}) for e in shown])}</script>"
         if shown or loaded
         else ""
     )
@@ -483,7 +491,7 @@ def visit_bib_html(self: Any, node: OokCiteBibNode) -> None:
     count = node.get("entry_count", 0)
     download_href = _bib_uri(self.builder, alias or token)
 
-    open_attr = "" if collapsed else " open"
+    open_attr = "" if collapsed else ' open="open"'
     count_pill = f'<span class="ook-count">{count}</span>' if count else ""
     self.body.append(
         '<div class="ookcite-bib-block">'
@@ -493,7 +501,7 @@ def visit_bib_html(self: Any, node: OokCiteBibNode) -> None:
         f'<button type="button" class="ook-btn" data-ook-copy-text="{_esc(bib_text)}">Copy .bib</button>'
         f'<a class="ook-btn" href="{_esc(download_href)}" download="{_esc(alias)}.bib">Download .bib</a>'
         f'<a class="ook-btn ook-btn--primary" href="{_esc(app_base)}/shared/{_esc(token)}" '
-        'target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>'
+        'target="_blank" rel="noopener noreferrer">Open in OokCite &#8594;</a>'
         "</div></div>"
         f'<details class="ook-bib-details"{open_attr}>'
         f"<summary>BibTeX source ({_esc(alias)}.bib)</summary>"
@@ -686,7 +694,8 @@ def visit_inline_text(self: Any, node: OokCiteInlineNode) -> None:
 
 
 def visit_inline_latex(self: Any, node: OokCiteInlineNode) -> None:
-    if node.get("cite_key") and node["href"].startswith("#"):
+    listed = node["href"].startswith("#") and node.get("in_bibliography", True)
+    if node.get("cite_key") and listed:
         self.body.append(f"\\cite{{{_tex_key(node['cite_key'])}}}")
     else:
         # A tilde is an ordinary character in a link.

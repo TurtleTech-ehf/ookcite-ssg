@@ -63,7 +63,10 @@ def _sync_named_collections(app: Sphinx) -> None:
     cfg = app.config
     env = app.env
     collections_map: dict[str, str] = dict(cfg.ookcite_collections or {})
-    if not collections_map:
+    previous: dict[str, SharedCollection] = dict(getattr(env, "ookcite_loaded_collections", {}))
+    # Collections that pages of an earlier build named by their token.
+    unnamed = {tok: tok for tok in previous if tok not in collections_map.values()}
+    if not collections_map and not unnamed:
         return
 
     cache_dir: Path | None = None
@@ -86,7 +89,7 @@ def _sync_named_collections(app: Sphinx) -> None:
         bib_out_dir = raw_bib if raw_bib.is_absolute() else Path(app.srcdir) / raw_bib
         bib_out_dir.mkdir(parents=True, exist_ok=True)
 
-    for alias, raw_token in collections_map.items():
+    for alias, raw_token in {**unnamed, **collections_map}.items():
         try:
             tok = validate_token(raw_token)
             col = fetch_shared_collection(
@@ -100,6 +103,9 @@ def _sync_named_collections(app: Sphinx) -> None:
                 offline=cfg.ookcite_offline,
             )
         except Exception as exc:  # noqa: BLE001
+            if alias not in collections_map:
+                logger.info("sphinx-ookcite: kept the earlier copy of %s: %s", raw_token, exc)
+                continue
             msg = f"sphinx-ookcite: failed syncing collection {alias!r} ({raw_token!r}): {exc}"
             if cfg.ookcite_strict:
                 raise RuntimeError(msg) from exc
@@ -108,8 +114,10 @@ def _sync_named_collections(app: Sphinx) -> None:
 
         loaded[tok] = col
         alias_tokens[alias] = tok
+        if tok in previous and previous[tok] != col:
+            env.ookcite_changed = True
 
-        if bib_out_dir is not None:
+        if alias in collections_map and bib_out_dir is not None:
             bib_file = bib_out_dir / f"{alias}.bib"
             bib_file.write_text(col.to_bibtex(), encoding="utf-8")
             try:
@@ -131,32 +139,73 @@ def _sync_named_collections(app: Sphinx) -> None:
 
 
 def _resolve_bibliographies(app: Sphinx, doctree: Any, docname: str) -> None:
-    """Populate ``.. ookcite-bibliography::`` nodes with cited entries and backlinks."""
+    """Fill ``.. ookcite-bibliography::`` and point citations at a list that has them.
+
+    ``docname`` is the start page when all pages become one document, as in a PDF,
+    so every node carries the name of its own page.
+    """
     env = app.env
     citations_by_doc: dict[str, list[tuple[str, str, CollectionEntry]]] = getattr(
         env, "ookcite_citations_by_doc", {}
     )
     loaded: dict[str, SharedCollection] = getattr(env, "ookcite_loaded_collections", {})
+    bib_nodes = list(doctree.findall(OokCiteBibliographyNode))
+    cite_nodes = [node for node in doctree.findall(OokCiteInlineNode) if node.get("cite_key")]
+    pages = {node["docname"] for node in (*bib_nodes, *cite_nodes)} | {docname}
 
-    for bib_node in doctree.findall(OokCiteBibliographyNode):
+    def link(page: str, anchor: str) -> str:
+        if page in pages:
+            return f"#{anchor}"
+        return f"{app.builder.get_relative_uri(docname, page)}#{anchor}"
+
+    for bib_node in bib_nodes:
         entries_map: dict[str, CollectionEntry] = {}
         backlinks: dict[str, list[str]] = {}
-
-        if bib_node.get("include_all"):
+        include_all = bib_node.get("include_all")
+        if include_all:
             for col in loaded.values():
                 for e in col.entries:
                     entries_map.setdefault(e.resolved_key, e)
-            for cites in citations_by_doc.values():
-                for key, cid, entry in cites:
-                    entries_map.setdefault(key, entry)
-                    backlinks.setdefault(key, []).append(cid)
-        else:
-            for key, cid, entry in citations_by_doc.get(docname, []):
+        for page in sorted(citations_by_doc) if include_all else [bib_node["docname"]]:
+            for key, cid, entry in citations_by_doc.get(page, []):
                 entries_map.setdefault(key, entry)
-                backlinks.setdefault(key, []).append(cid)
-
+                backlinks.setdefault(key, []).append(link(page, cid))
         bib_node["entries"] = tuple(entries_map.values())
         bib_node["backlinks"] = backlinks
+
+    bibliographies: dict[str, bool] = getattr(env, "ookcite_bibliographies", {})
+    complete = sorted(page for page, include_all in bibliographies.items() if include_all)
+    listed = {
+        entry.resolved_key
+        for node in doctree.findall(OokCiteCollectionNode)
+        if node["mode"] != "iframe"
+        for entry in node["filtered_entries"][: node["limit"] or None]
+    }
+    for node in cite_nodes:
+        anchor = f"ookcite-ref-{node['cite_key']}"
+        if node["docname"] in bibliographies:
+            node["href"] = link(node["docname"], anchor)
+        elif complete:
+            node["href"] = link(next((p for p in complete if p in pages), complete[0]), anchor)
+        elif node["cite_key"] in listed:
+            node["href"] = f"#{anchor}"
+            node["in_bibliography"] = False
+        else:
+            node["href"] = node["source_href"]
+
+
+def _outdated_docs(app: Sphinx, env: Any, added: Any, changed: Any, removed: Any) -> list[str]:
+    """Read pages again when a collection they use has changed."""
+    if not getattr(env, "ookcite_changed", False):
+        return []
+    env.ookcite_changed = False
+    return sorted(getattr(env, "ookcite_docs", set()) & env.found_docs)
+
+
+def _docs_to_rewrite(app: Sphinx, env: Any) -> list[str]:
+    """A list of all citations depends on every page."""
+    bibliographies: dict[str, bool] = getattr(env, "ookcite_bibliographies", {})
+    return [page for page, include_all in bibliographies.items() if include_all]
 
 
 def _copy_static_and_artifacts(app: Sphinx, exception: Exception | None) -> None:
@@ -220,9 +269,10 @@ def _purge_doc(app: Sphinx, env: Any, docname: str) -> None:
         docs = getattr(env, attr, None)
         if isinstance(docs, set):
             docs.discard(docname)
-    cites = getattr(env, "ookcite_citations_by_doc", None)
-    if isinstance(cites, dict):
-        cites.pop(docname, None)
+    for attr in ("ookcite_citations_by_doc", "ookcite_bibliographies"):
+        by_doc = getattr(env, attr, None)
+        if isinstance(by_doc, dict):
+            by_doc.pop(docname, None)
 
 
 def _merge_env(app: Sphinx, env: Any, docnames: list[str], other: Any) -> None:
@@ -234,6 +284,7 @@ def _merge_env(app: Sphinx, env: Any, docnames: list[str], other: Any) -> None:
         "ookcite_loaded_collections",
         "ookcite_alias_tokens",
         "ookcite_citations_by_doc",
+        "ookcite_bibliographies",
     ):
         merged_d = dict(getattr(env, dict_attr, {}))
         merged_d.update(getattr(other, dict_attr, {}))
@@ -300,6 +351,8 @@ def setup(app: Sphinx) -> dict[str, Any]:
 
     # Priority 400 runs BEFORE sphinxcontrib-bibtex (default 500) so synced .bib files are ready!
     app.connect("builder-inited", _sync_named_collections, priority=400)
+    app.connect("env-get-outdated", _outdated_docs)
+    app.connect("env-updated", _docs_to_rewrite)
     app.connect("env-purge-doc", _purge_doc)
     app.connect("env-merge-info", _merge_env)
     app.connect("doctree-resolved", _resolve_bibliographies)
@@ -308,6 +361,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
 
     return {
         "version": __version__,
+        "env_version": 2,
         "parallel_read_safe": True,
         "parallel_write_safe": True,
     }
