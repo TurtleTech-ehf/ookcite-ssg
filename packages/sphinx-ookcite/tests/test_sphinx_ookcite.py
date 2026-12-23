@@ -213,6 +213,36 @@ def test_sota_full_sphinx_html_build_with_bib_sync_citations_and_facets(tmp_path
     assert "ookcite-ssg.css" not in plain_html
 
 
+def test_script_of_the_api_is_loaded_only_where_it_is_needed(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    _seed_snapshot(src / "_snapshots", "SampleTok123")
+    (src / "conf.py").write_text(
+        'project = "Demo"\n'
+        'extensions = ["sphinx_ookcite"]\n'
+        'ookcite_collections = {"femto": "SampleTok123"}\n'
+        'ookcite_snapshot_dir = "_snapshots"\n'
+        "ookcite_offline = True\n",
+        encoding="utf-8",
+    )
+    modes = ("component", "iframe", "rich", "static")
+    toctree = "".join(f"   {mode}\n" for mode in (*modes, "bib"))
+    (src / "index.rst").write_text(f"Demo\n====\n\n.. toctree::\n\n{toctree}", encoding="utf-8")
+    (src / "bib.rst").write_text("Refs\n====\n\n.. ookcite-bib:: femto\n", encoding="utf-8")
+    for mode in modes:
+        (src / f"{mode}.rst").write_text(
+            f"Refs\n====\n\n.. ookcite-collection:: femto\n   :mode: {mode}\n", encoding="utf-8"
+        )
+    out = tmp_path / "out"
+    _build(src, out, tmp_path / "doctree", builder="html")
+    pages = {page.stem: page.read_text(encoding="utf-8") for page in out.glob("*.html")}
+    assert {name for name, html in pages.items() if "embed/collection.js" in html} == {
+        "component",
+        "iframe",
+    }
+    assert {name for name, html in pages.items() if "ookcite-ssg.js" in html} == {*modes, "bib"}
+
+
 def test_latex_and_text_builders_and_offline_graceful_fallback(tmp_path: Path) -> None:
     src = tmp_path / "src"
     doctree = tmp_path / "doctree"

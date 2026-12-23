@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from html import unescape
@@ -23,7 +24,7 @@ MODULE = REPO / "packages" / "hugo-ookcite"
 ENV = {**os.environ, "HUGO_SECURITY_HTTP_URLS": ".*"}
 
 
-def build(tmp_path: Path, content: str) -> Path:
+def build(tmp_path: Path, content: str, params: str = "") -> Path:
     site = tmp_path / "site"
     (site / "content").mkdir(parents=True)
     (site / "layouts").mkdir()
@@ -37,7 +38,7 @@ def build(tmp_path: Path, content: str) -> Path:
         encoding="utf-8",
     )
     (site / "content" / "_index.md").write_text(
-        f'---\ntitle: "Demo"\ndate: 2026-12-13\n---\n\n{content}\n', encoding="utf-8"
+        f'---\ntitle: "Demo"\ndate: 2026-12-13\n{params}---\n\n{content}\n', encoding="utf-8"
     )
     subprocess.run(
         ["hugo", "--source", str(site), "--cacheDir", str(tmp_path / "cache"), "--panicOnWarning"],
@@ -52,6 +53,42 @@ def test_collection(tmp_path: Path, api, name: str) -> None:
     content = f'{{{{< ookcite-collection token="{api.token(name)}" api_base="{api.url}" >}}}}'
     html = (build(tmp_path, content) / "index.html").read_text(encoding="utf-8")
     assert_reads_like(html, page_data(html), load_expected(name))
+
+
+COLLECTION = '{{< ookcite-collection token="TOKEN" api_base="API" mode="MODE" >}}'
+RICH, COMPONENT, IFRAME = (
+    COLLECTION.replace("MODE", mode) for mode in ("rich", "component", "iframe")
+)
+
+
+@pytest.mark.parametrize(
+    ("content", "params", "loaded"),
+    [
+        pytest.param(RICH.replace(' mode="rich"', ""), "", False, id="default"),
+        pytest.param(RICH, "", False, id="rich"),
+        pytest.param('{{< ookcite-bib token="TOKEN" api_base="API" >}}', "", False, id="bib"),
+        pytest.param('{{< ookcite-cite title="T" >}}', "", False, id="cite"),
+        pytest.param(COMPONENT, "", True, id="component"),
+        pytest.param(IFRAME, "", True, id="iframe"),
+        pytest.param(f"{COMPONENT}\n\n{IFRAME}\n\n{RICH}", "", True, id="several"),
+        pytest.param(COMPONENT, "ookcite_web_component: false\n", False, id="switched-off"),
+        pytest.param(f"{COMPONENT}\n\n{RICH}", "ookcite_web_component: true\n", True, id="on"),
+    ],
+)
+def test_script_of_the_api_is_loaded_only_where_it_is_needed(
+    tmp_path: Path, api, content: str, params: str, loaded: bool
+) -> None:
+    content = content.replace("TOKEN", api.token("antics")).replace("API", api.url)
+    html = (build(tmp_path, content, params) / "index.html").read_text(encoding="utf-8")
+    local, *others = re.findall(r'<script defer src="([^"]*)"', html)
+    assert local.startswith("/ookcite/ookcite-ssg.min.")
+    assert others == [f"{api.url}/api/v1/embed/collection.js"] * loaded
+
+
+def test_script_of_the_api_can_be_loaded_without_a_collection(tmp_path: Path) -> None:
+    params = "ookcite_assets: true\nookcite_web_component: true\n"
+    html = (build(tmp_path, "No shortcode.", params) / "index.html").read_text(encoding="utf-8")
+    assert 'src="https://ookcite-api.turtletech.us/api/v1/embed/collection.js"' in html
 
 
 def test_card_links_quote_the_doi(tmp_path: Path) -> None:

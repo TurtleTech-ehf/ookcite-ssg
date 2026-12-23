@@ -4,7 +4,10 @@
   {{- $js := resources.Get "ookcite/ookcite-ssg.js" | minify | fingerprint -}}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   <script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
-  {{- if .Params.ookcite_web_component | default true -}}
-  <script defer src="https://ookcite-api.turtletech.us/api/v1/embed/collection.js"></script>
+  {{- /* A collection that needs the script of the API stores its address, which happens when the content is rendered. */ -}}
+  {{- $rendered := .Content -}}
+  {{- $embed := .Store.Get "ookcite_embed_script" -}}
+  {{- if .Params.ookcite_web_component | default $embed -}}
+  <script defer src="{{ $embed | default "https://ookcite-api.turtletech.us/api/v1/embed/collection.js" }}"></script>
   {{- end -}}
 {{- end -}}
