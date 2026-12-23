@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import html
 import re
 import unicodedata
@@ -422,9 +423,11 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
         )
 
     if node.get("jsonld") and collection is not None:
+        # Search engines get what the page shows.
+        shown = dataclasses.replace(collection, entries=tuple(entries[: node["limit"] or None]))
         self.body.append(
             '<script type="application/ld+json">'
-            f"{script_json(collection.to_jsonld(app_base))}</script>"
+            f"{script_json(shown.to_jsonld(app_base))}</script>"
         )
 
     self.body.append("</div>\n")
@@ -721,7 +724,9 @@ def visit_inline_html(self: Any, node: OokCiteInlineNode) -> None:
 
 
 def visit_inline_text(self: Any, node: OokCiteInlineNode) -> None:
-    self.add_text(f"{node['label']} ({node['href']})")
+    # Plain text has no anchors to jump to.
+    where = f" ({node['href']})" if node["href"].startswith("http") else ""
+    self.add_text(node["label"] + where)
     raise nodes.SkipNode
 
 
@@ -734,3 +739,30 @@ def visit_inline_latex(self: Any, node: OokCiteInlineNode) -> None:
         href = _tex(self, node["href"]).replace(r"\textasciitilde{}", "~")
         self.body.append(f"\\sphinxhref{{{href}}}{{{_tex(self, node['label'])}}}")
     raise nodes.SkipNode
+
+
+def _reference_line(entry: CollectionEntry) -> str:
+    authors = f"{entry.formatted_authors()} " if entry.authors else ""
+    doi = f" doi:{entry.doi}" if entry.doi else ""
+    return f"{authors}({entry.year or 'n.d.'}). {entry.title}.{doi}"
+
+
+def plain_nodes(node: nodes.Element) -> list[nodes.Node]:
+    """Write a node with standard nodes, for manual pages and other formats."""
+    if isinstance(node, OokCiteInlineNode):
+        if node["href"].startswith("http"):
+            return [nodes.reference("", node["label"], refuri=node["href"])]
+        return [nodes.inline("", node["label"])]
+    if isinstance(node, OokCiteBibNode):
+        return [nodes.literal_block(node["bibtex"], node["bibtex"])]
+    if isinstance(node, OokCiteCardNode):
+        return [nodes.paragraph("", node["meta"].formatted_citation())]
+    if isinstance(node, OokCiteCollectionNode):
+        collection = node["collection"]
+        title = node["title"] or (collection.name if collection else node["alias"])
+        entries = node["filtered_entries"][: node["limit"] or None]
+    else:
+        title, entries = node["title"], node["entries"]
+    items = [nodes.list_item("", nodes.paragraph("", _reference_line(entry))) for entry in entries]
+    heading = nodes.paragraph("", "", nodes.strong("", title))
+    return [heading, nodes.bullet_list("", *items, bullet="-")] if items else [heading]

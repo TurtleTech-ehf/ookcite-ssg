@@ -332,6 +332,15 @@ def _fetch_text(url: str, *, accept: str, timeout_s: float) -> str:
         return resp.read().decode("utf-8")
 
 
+def _read_cached(path: Path) -> dict[str, Any] | None:
+    """Read a cached answer; a build that was stopped can leave half of one."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def fetch_payload(url: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> dict[str, Any]:
     payload = json.loads(_fetch_text(url, accept="application/json", timeout_s=timeout_s))
     if not isinstance(payload, dict):
@@ -416,7 +425,7 @@ def fetch_shared_collection(
         if cache_path.is_file():
             age = time.time() - cache_path.stat().st_mtime
             if offline or cache_ttl_s < 0 or age <= cache_ttl_s:
-                payload = json.loads(cache_path.read_text(encoding="utf-8"))
+                payload = _read_cached(cache_path)
 
     if payload is None:
         if offline:
@@ -427,9 +436,8 @@ def fetch_shared_collection(
         try:
             payload = fetch_payload(url, timeout_s=timeout_s)
         except (OSError, ValueError):
-            if cache_path is not None and cache_path.is_file():
-                payload = json.loads(cache_path.read_text(encoding="utf-8"))
-            else:
+            payload = _read_cached(cache_path) if cache_path is not None else None
+            if payload is None:
                 raise
         if cache_path is not None:
             cache_path.write_text(

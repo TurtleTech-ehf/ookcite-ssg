@@ -21,3 +21,10 @@ def test_sphinx(tmp_path: Path, api) -> None:
     with pytest.raises(ValueError):
         fetch_shared_collection(token, api_base=api.url, cache_dir=tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_sphinx_reads_a_damaged_copy_again(tmp_path: Path, api) -> None:
+    token = api.token("antics")
+    (tmp_path / f"{token}.json").write_text('{"name": "cut o', encoding="utf-8")
+    collection = fetch_shared_collection(token, api_base=api.url, cache_dir=tmp_path)
+    assert collection.count == 11

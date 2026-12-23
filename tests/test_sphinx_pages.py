@@ -138,3 +138,27 @@ def test_a_broken_citation_file_is_reported_where_it_is_used(site: Site) -> None
     command = [sys.executable, "-m", "sphinx", "-q", "-b", "html", str(site.src), str(site.root / "o")]
     done = subprocess.run(command, check=True, capture_output=True, text=True)
     assert "index.rst:4: ERROR: CITATION.cff is not valid YAML" in done.stderr
+
+
+@pytest.mark.parametrize(("builder", "name"), [("man", "demo.1"), ("texinfo", "demo.texi"), ("text", "index.txt")])
+def test_other_formats_name_the_references(site: Site, builder: str, name: str) -> None:
+    site.conf('man_pages = [("index", "demo", "Demo", ["Demo"], 1)]')
+    site.page(
+        "index",
+        f"See :ookcite:`{KEY}` and :ookcite:`10.1000/xyz`.\n\n.. ookcite-collection:: refs\n\n"
+        ".. ookcite-bib:: refs\n\n.. ookcite-cite::\n   :title: Card title\n\n.. ookcite-bibliography::\n",
+    )
+    text = (site.build(builder) / name).read_text(encoding="utf-8")
+    assert text.count("First title") == 2
+    assert "Card title" in text
+    assert "R. Goswami" in text
+    assert "10.1000/xyz" in text
+    assert "ookcite-ref-" not in text
+
+
+def test_search_engines_get_what_the_page_shows(site: Site) -> None:
+    site.write_collection({**ENTRY, "year": 2020}, {**ENTRY, "citation_key": "b", "title": "Hidden", "year": 2021})
+    site.page("index", ".. ookcite-collection:: refs\n   :year: 2020\n")
+    html = (site.build() / "index.html").read_text(encoding="utf-8")
+    assert "First title" in html
+    assert "Hidden" not in html

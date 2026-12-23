@@ -31,6 +31,7 @@ from .nodes import (
     OokCiteCardNode,
     OokCiteCollectionNode,
     OokCiteInlineNode,
+    plain_nodes,
     visit_bib_html,
     visit_bib_latex,
     visit_bib_text,
@@ -192,6 +193,17 @@ def _resolve_bibliographies(app: Sphinx, doctree: Any, docname: str) -> None:
             node["in_bibliography"] = False
         else:
             node["href"] = node["source_href"]
+
+    if app.builder.format in {"man", "texinfo"}:
+        ours = (
+            OokCiteBibliographyNode,
+            OokCiteBibNode,
+            OokCiteCardNode,
+            OokCiteCollectionNode,
+            OokCiteInlineNode,
+        )
+        for node in list(doctree.findall(lambda found: isinstance(found, ours))):
+            node.parent.replace(node, plain_nodes(node))
 
 
 def _outdated_docs(app: Sphinx, env: Any, added: Any, changed: Any, removed: Any) -> list[str]:
