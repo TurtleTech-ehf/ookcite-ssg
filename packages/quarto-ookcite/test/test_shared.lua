@@ -25,7 +25,7 @@ local function assert_same(actual, expected, where)
   end
 end
 
-for _, name in ipairs({ "antics", "mixed", "shapes", "hostile" }) do
+for _, name in ipairs({ "antics", "mixed", "shapes", "hostile", "empty" }) do
   local payload = read("collections", name)
   local expected = pandoc.json.decode(read("expected", name), false)
   pandoc.mediabag.fetch = function(_url)

@@ -48,7 +48,9 @@ module Jekyll
         shared_url = esc("#{app_base.chomp('/')}/shared/#{token}")
         export_url = bib_href || "#{api_base.chomp('/')}/api/v1/shared/#{token}/export.bib"
 
-        list_html = if entries.empty?
+        list_html = if entries.empty? && payload
+                      '<div class="ook-empty">No references.</div>'
+                    elsif entries.empty?
                       %(<div class="ook-empty">Loading references from <a href="#{shared_url}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>)
                     else
                       items = entries.map do |e|
@@ -57,7 +59,7 @@ module Jekyll
                       %(<ul class="ook-list">#{items}</ul>)
                     end
 
-        json_tag = entries.empty? ? "" : %(<script type="application/json" data-ook-data="1">#{script_json(entries)}</script>)
+        json_tag = payload.nil? ? "" : %(<script type="application/json" data-ook-data="1">#{script_json(entries)}</script>)
 
         count_html = entries.empty? ? "" : %(<span class="ook-count">#{entries.length}</span>)
         desc_html = desc.empty? ? "" : %(<p class="ook-desc">#{esc(desc)}</p>)

@@ -3,9 +3,9 @@
 ``shared/collections`` holds answers of the public API as they came
 (``antics``), a selection of entries from three more collections that covers
 every record shape seen there (``mixed``), shapes that only older caches or
-other sources have (``shapes``), and text that tries to leave the place it is
-put in (``hostile``). ``shared/expected`` holds what a plugin has to make of
-them.
+other sources have (``shapes``), text that tries to leave the place it is put
+in (``hostile``) and a collection without entries (``empty``).
+``shared/expected`` holds what a plugin has to make of them.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 SHARED = REPO / "tests" / "shared"
-COLLECTIONS = ("antics", "mixed", "shapes", "hostile")
+COLLECTIONS = ("antics", "mixed", "shapes", "hostile", "empty")
 
 
 def load_payload(name: str) -> dict[str, Any]:
@@ -90,6 +90,8 @@ def assert_reads_like(
     assert len(records) == len(expected)
     for record, wanted in zip(records, expected, strict=True):
         assert {key: record.get(key) for key in wanted} == wanted
+    for hook in ("ookcite-shell", "ook-controls", "ook-body"):
+        assert f'class="{hook}"' in html, "the browser script looks for this"
     page = parse_page(html)
     # "<!--<script>" inside a script element hides everything up to the next
     # "-->", so a "<" may not appear there at all.

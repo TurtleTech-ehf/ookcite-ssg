@@ -59,9 +59,11 @@ export function renderCollectionHtml({
             }</div></li>`
         )
         .join("")}</ul>`
-    : `<div class="ook-empty">Loading references from <a href="${sharedUrl}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>`;
+    : payload
+      ? `<div class="ook-empty">No references.</div>`
+      : `<div class="ook-empty">Loading references from <a href="${sharedUrl}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>`;
 
-  const jsonTag = entries.length
+  const jsonTag = payload
     ? `<script type="application/json" data-ook-data="1">${scriptJson(entries)}</script>`
     : "";
 

@@ -62,3 +62,13 @@ def test_links_quote_dois_and_query_values(tmp_path: Path, api) -> None:
 def test_accent_cannot_add_declarations(tmp_path: Path, api) -> None:
     with pytest.raises(subprocess.CalledProcessError):
         build(tmp_path, api, ".. ookcite-collection:: Tok123456\n   :accent: red;position:fixed")
+
+
+def test_filter_without_hits_stays_empty(tmp_path: Path, api) -> None:
+    out = build(
+        tmp_path, api, f".. ookcite-collection:: {api.token('antics')}\n   :year: 1901\n   :theme: dark"
+    )
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert page_data(html) == []
+    assert "No references." in html
+    assert 'data-ook-theme="dark"' in html

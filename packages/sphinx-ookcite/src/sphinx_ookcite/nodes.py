@@ -180,7 +180,13 @@ def _render_rich_shell(
     hide_header: bool,
     limit: int,
     backlinks_map: dict[str, list[str]] | None = None,
+    loaded: bool = False,
 ) -> str:
+    """Render the widget.
+
+    ``loaded`` says that ``entries`` is the whole answer, even when it is empty.
+    Otherwise the browser loads the collection itself.
+    """
     shared_url = (
         f"{_esc(app_base.rstrip('/'))}/shared/{_esc(token)}" if token else _esc(app_base.rstrip("/"))
     )
@@ -256,6 +262,8 @@ def _render_rich_shell(
                 for e in shown
             )
             body_html = f'<ul class="ook-list">{items_html}</ul>'
+    elif loaded:
+        body_html = '<div class="ook-empty">No references.</div>'
     else:
         body_html = (
             '<div class="ook-empty">Loading references from '
@@ -265,7 +273,7 @@ def _render_rich_shell(
     json_payload = (
         f'<script type="application/json" data-ook-data="1">'
         f"{script_json([e.to_dict() for e in shown])}</script>"
-        if shown
+        if shown or loaded
         else ""
     )
 
@@ -309,9 +317,11 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
     description = collection.description if collection else ""
     accent_style = f' style="--ook-accent:{_esc(node["accent"])};"' if node.get("accent") else ""
 
+    theme_attr = f' data-ook-theme="{_esc(node["theme"])}"' if node["theme"] != "auto" else ""
+
     static_bib_href = _bib_uri(self.builder, alias or token) if collection is not None else ""
 
-    self.body.append(f'<div class="{_esc(wrap_cls)}"{accent_style}>')
+    self.body.append(f'<div class="{_esc(wrap_cls)}"{theme_attr}{accent_style}>')
 
     if mode == "iframe":
         params = [
@@ -369,6 +379,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
             compact=node["compact"],
             hide_header=node["hide_header"],
             limit=node["limit"],
+            loaded=collection is not None,
         )
         self.body.append(f"<ookcite-collection {' '.join(attrs)}>{shell_html}</ookcite-collection>")
     else:
@@ -392,6 +403,7 @@ def visit_collection_html(self: Any, node: OokCiteCollectionNode) -> None:
                 compact=node["compact"],
                 hide_header=node["hide_header"],
                 limit=node["limit"],
+                loaded=collection is not None,
             )
         )
 
@@ -530,6 +542,7 @@ def visit_bibliography_html(self: Any, node: OokCiteBibliographyNode) -> None:
         hide_header=False,
         limit=0,
         backlinks_map=backlinks,
+        loaded=True,
     )
     self.body.append(f'<div class="ookcite-widget ookcite-widget--bibliography">{shell}</div>\n')
     raise nodes.SkipNode

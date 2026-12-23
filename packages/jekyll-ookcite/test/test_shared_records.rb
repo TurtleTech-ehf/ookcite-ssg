@@ -8,7 +8,7 @@ require_relative "../lib/jekyll-ookcite"
 class TestSharedRecords < Minitest::Test
   SHARED = File.expand_path("../../../tests/shared", __dir__)
 
-  %w[antics mixed shapes hostile].each do |name|
+  %w[antics mixed shapes hostile empty].each do |name|
     define_method("test_#{name}") do
       payload = read("collections", name)
       expected = read("expected", name)

@@ -13,6 +13,7 @@
 
 {{- $data := dict -}}
 {{- $entries := slice -}}
+{{- $loaded := false -}}
 {{- $bibUrl := printf "%s/api/v1/shared/%s/export.bib" $apiBase $token -}}
 {{- $jsonUrl := printf "%s/api/v1/shared/%s" $apiBase $token -}}
 
@@ -20,6 +21,7 @@
   {{- with .Value -}}
     {{- $data = .Content | transform.Unmarshal -}}
     {{- $entries = partial "ookcite/entries.html" $data -}}
+    {{- $loaded = true -}}
   {{- end -}}
 {{- end -}}
 
@@ -81,11 +83,13 @@
           </li>
           {{- end -}}
         </ul>
+        {{- else if $loaded -}}
+        <div class="ook-empty">No references.</div>
         {{- else -}}
         <div class="ook-empty">Loading references from <a href="{{ $sharedUrl }}" target="_blank" rel="noopener noreferrer">OokCite</a>&hellip;</div>
         {{- end -}}
       </div>
-      {{- if gt (len $entries) 0 -}}
+      {{- if $loaded -}}
       <script type="application/json" data-ook-data="1">{{ $entries | jsonify | safeJS }}</script>
       {{- end -}}
       <div class="ook-footer">

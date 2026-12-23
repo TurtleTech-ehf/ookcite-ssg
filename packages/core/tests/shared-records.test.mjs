@@ -8,7 +8,7 @@ const read = (kind, name) =>
   JSON.parse(fs.readFileSync(new URL(`../../../tests/shared/${kind}/${name}.json`, import.meta.url), "utf8"));
 
 // The records in tests/shared are the ones every plugin has to read the same way.
-for (const name of ["antics", "mixed", "shapes", "hostile"]) {
+for (const name of ["antics", "mixed", "shapes", "hostile", "empty"]) {
   test(`the ${name} collection is read like every plugin reads it`, () => {
     const expected = read("expected", name);
     const records = core.normalizeEntries(read("collections", name));

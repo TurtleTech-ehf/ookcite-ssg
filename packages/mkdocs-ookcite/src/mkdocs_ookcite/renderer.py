@@ -135,14 +135,18 @@ def render_collection_html(
         f'</div></li>'
         for e in entries
     )
-    body = f'<ul class="ook-list">{items_html}</ul>' if entries else (
-        f'<div class="ook-empty">Loading from <a href="{shared_url}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>'
+    empty = (
+        '<div class="ook-empty">No references.</div>'
+        if payload is not None
+        else f'<div class="ook-empty">Loading from <a href="{shared_url}" target="_blank" '
+        'rel="noopener">OokCite</a>&hellip;</div>'
     )
+    body = f'<ul class="ook-list">{items_html}</ul>' if entries else empty
     json_tag = (
         '<script type="application/json" data-ook-data="1">'
         + script_json(entries)
         + "</script>"
-        if entries
+        if payload is not None
         else ""
     )
 

@@ -229,6 +229,8 @@ local function render_collection_html(token, kwargs)
         title = tostring(decoded.name)
       end
       local entries = normalize_entries(decoded)
+      body_html = '<div class="ook-empty">No references.</div>'
+      data_script = '<script type="application/json" data-ook-data="1">' .. (#entries > 0 and script_json(entries) or "[]") .. '</script>'
       if #entries > 0 then
         count_html = '<span class="ook-count">' .. tostring(#entries) .. '</span>'
         local items = {}
@@ -238,7 +240,6 @@ local function render_collection_html(token, kwargs)
             .. '</div></li>'
         end
         body_html = '<ul class="ook-list">' .. table.concat(items) .. '</ul>'
-        data_script = '<script type="application/json" data-ook-data="1">' .. script_json(entries) .. '</script>'
       end
     end
   end

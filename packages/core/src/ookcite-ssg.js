@@ -639,7 +639,9 @@
       }
 
       if (!visible.length) {
-        bodyEl.innerHTML = '<div class="ook-empty">No references match the current filters.</div>';
+        shell._ookVisible = target;
+        bodyEl.innerHTML = '<div class="ook-empty">' +
+          (entries.length ? "No references match the current filters." : "No references.") + "</div>";
         return;
       }
 
@@ -858,7 +860,7 @@
     if (jsonScript) {
       try {
         var parsed = JSON.parse(jsonScript.textContent || "[]");
-        if (Array.isArray(parsed) && parsed.length) {
+        if (Array.isArray(parsed)) {
           mountRichWidget(shell, parsed, opts);
           return;
         }
