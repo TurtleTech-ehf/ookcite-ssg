@@ -12,13 +12,65 @@ function walkCodeNodes(node, out) {
   }
 }
 
+// MDX has no place for raw HTML in its tree. It takes an element whose content
+// is set as HTML; React and Astro name that property differently.
+function htmlElement(html, inAstro) {
+  const attribute = (name, expression) => ({
+    type: "mdxJsxAttribute",
+    name,
+    value: {
+      type: "mdxJsxAttributeValueExpression",
+      value: JSON.stringify(html),
+      data: {
+        estree: {
+          type: "Program",
+          sourceType: "module",
+          comments: [],
+          body: [{ type: "ExpressionStatement", expression }],
+        },
+      },
+    },
+  });
+  const literal = { type: "Literal", value: html, raw: JSON.stringify(html) };
+  return {
+    type: "mdxJsxFlowElement",
+    name: "div",
+    attributes: [
+      inAstro
+        ? attribute("set:html", literal)
+        : attribute("dangerouslySetInnerHTML", {
+            type: "ObjectExpression",
+            properties: [
+              {
+                type: "Property",
+                kind: "init",
+                method: false,
+                shorthand: false,
+                computed: false,
+                key: { type: "Identifier", name: "__html" },
+                value: literal,
+              },
+            ],
+          }),
+    ],
+    children: [],
+  };
+}
+
+function readsMdx(processor) {
+  const extensions = processor?.data?.().fromMarkdownExtensions || [];
+  return extensions.flat(Infinity).some((extension) => extension?.enter?.mdxJsxFlowTag);
+}
+
 /**
  * Remark plugin for Astro, MDX, Docusaurus, and unified Markdown pipelines.
  * Transforms ```ookcite-collection and ```ookcite-bib fenced blocks into prerendered SOTA HTML.
  */
 export function remarkOokcite(options = {}) {
   const collections = options.collections || {};
-  return async function transformer(tree) {
+  const processor = this;
+  return async function transformer(tree, file) {
+    const mdx = readsMdx(processor);
     const targets = [];
     walkCodeNodes(tree, targets);
     for (const node of targets) {
@@ -36,10 +88,10 @@ export function remarkOokcite(options = {}) {
               apiBase: options.apiBase,
               appBase: options.appBase,
             });
-      node.type = "html";
-      node.value = html;
       delete node.lang;
       delete node.meta;
+      delete node.value;
+      Object.assign(node, mdx ? htmlElement(html, Boolean(file?.data?.astro)) : { type: "html", value: html });
     }
   };
 }

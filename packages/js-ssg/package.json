@@ -9,7 +9,8 @@
     "./remark": "./src/remark.mjs",
     "./markdown-it": "./src/markdown-it.mjs",
     "./eleventy": "./src/eleventy.mjs",
-    "./astro/OokCiteCollection.astro": "./src/astro/OokCiteCollection.astro"
+    "./astro/OokCiteCollection.astro": "./src/astro/OokCiteCollection.astro",
+    "./assets/*": "./assets/*"
   },
   "files": [
     "src/",

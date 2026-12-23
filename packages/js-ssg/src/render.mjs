@@ -10,7 +10,9 @@ export function esc(val) {
     .replace(/'/g, "&#39;")
     // The result may go through Markdown, where a blank line ends an HTML block.
     .replace(/\r/g, "&#13;")
-    .replace(/\n/g, "&#10;");
+    .replace(/\n/g, "&#10;")
+    // Vue runs what is between double braces, also in the pages of VitePress.
+    .replace(/\{\{/g, "&#123;&#123;");
 }
 
 // Without a "<" the text can neither end the script element nor, with
@@ -97,15 +99,16 @@ export function renderBibHtml({
   const openAttr = String(opts.collapsed || "false") === "true" ? "" : " open";
   const sharedUrl = esc(`${appBase.replace(/\/$/, "")}/shared/${token}`);
   const exportUrl = bibHref || `${apiBase.replace(/\/$/, "")}/api/v1/shared/${token}/export.bib`;
+  const text = bib || `% ${exportUrl}\n`;
   return `<div class="ookcite-bib-block">
   <div class="ook-bib-head">
     <span class="ook-title">${esc(title)}</span>
     <div class="ook-actions">
-      <button type="button" class="ook-btn" data-ook-copy-text="${esc(bib)}">Copy .bib</button>
+      <button type="button" class="ook-btn" data-ook-copy-text="${esc(text)}">Copy .bib</button>
       <a class="ook-btn" href="${esc(exportUrl)}" download="${esc(token)}.bib">Download .bib</a>
       <a class="ook-btn ook-btn--primary" href="${sharedUrl}" target="_blank" rel="noopener noreferrer">Open in OokCite &rarr;</a>
     </div>
   </div>
-  <details class="ook-bib-details"${openAttr}><summary>BibTeX source (${esc(token)}.bib)</summary><pre class="ook-bib-pre"><code>${esc(bib)}</code></pre></details>
+  <details class="ook-bib-details"${openAttr}><summary>BibTeX source (${esc(token)}.bib)</summary><pre class="ook-bib-pre"><code>${esc(text)}</code></pre></details>
 </div>`;
 }
