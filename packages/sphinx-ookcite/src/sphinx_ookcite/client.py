@@ -318,11 +318,14 @@ def _urlopen(req: urllib.request.Request, timeout: float):
 
 
 def _fetch_text(url: str, *, accept: str, timeout_s: float) -> str:
+    # The package imports this module before it knows its version.
+    from . import __version__
+
     req = urllib.request.Request(
         url,
         headers={
             "Accept": accept,
-            "User-Agent": "sphinx-ookcite/0.1 (+https://ookcite.turtletech.us)",
+            "User-Agent": f"sphinx-ookcite/{__version__} (+https://ookcite.turtletech.us)",
         },
     )
     with _urlopen(req, timeout_s) as resp:

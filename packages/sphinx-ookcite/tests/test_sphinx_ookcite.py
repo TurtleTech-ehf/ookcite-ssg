@@ -13,9 +13,11 @@ import pytest
 from docutils import nodes
 from sphinx.application import Sphinx
 
+from sphinx_ookcite import __version__
 from sphinx_ookcite.cff import load_citation_cff
 from sphinx_ookcite.client import (
     CollectionEntry,
+    _fetch_text,
     _SameOriginRedirect,
     _urlopen,
     parse_shared_payload,
@@ -477,6 +479,15 @@ def test_redirect_handler_stays_on_origin_and_file_urls_are_refused() -> None:
     assert stayed.full_url.startswith("https://ookcite-api.turtletech.us/")
     with pytest.raises(urllib.error.URLError):
         _urlopen(urllib.request.Request("file:///etc/passwd"), 1.0)
+
+
+def test_requests_name_the_version_of_the_extension() -> None:
+    stop = urllib.error.URLError("not sent")
+    with patch("sphinx_ookcite.client._urlopen", side_effect=stop) as urlopen:
+        with pytest.raises(urllib.error.URLError):
+            _fetch_text("https://example.org/", accept="text/plain", timeout_s=1.0)
+    agent = urlopen.call_args.args[0].get_header("User-agent")
+    assert agent == f"sphinx-ookcite/{__version__} (+https://ookcite.turtletech.us)"
 
 
 def test_cff_path_stays_inside_source_root(tmp_path: Path) -> None:

@@ -4,7 +4,7 @@ Tags: bibliography, citations, bibtex, academic, publications
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,8 @@ Features:
 4. Insert the **OokCite Collection** block or `[ookcite_collection token="SHARE_TOKEN"]` in any post or page.
 
 == Changelog ==
+
+Every release is described in https://github.com/TurtleTech-ehf/ookcite-ssg/blob/main/CHANGELOG.md.
 
 = 0.2.0 =
 * Initial public release with Gutenberg block, shortcodes, WP Transients cache, JSON-LD, and faceted UI.

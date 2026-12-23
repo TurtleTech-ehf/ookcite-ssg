@@ -14,6 +14,7 @@ cog check --from-latest-tag --ignore-merge-commits
 ```
 
 4. Releases merge `develop -> main` (`--no-ff`) and cut annotated SemVer tags (`vX.Y.Z`) via `cog bump --auto`.
+   This runs `scripts/set-version.sh`, which writes the version into every package; a test fails when one of them differs.
 
 ## Tests
 
