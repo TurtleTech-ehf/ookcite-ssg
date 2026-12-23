@@ -1,6 +1,6 @@
 {
   "name": "@ookcite/ssg",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "OokCite plugins for Astro, Eleventy (11ty), VitePress, Docusaurus, and Remark/MDX: build-time JSON + .bib prefetch, SOTA faceted filtering, and citation cards.",
   "license": "MIT",
   "type": "module",

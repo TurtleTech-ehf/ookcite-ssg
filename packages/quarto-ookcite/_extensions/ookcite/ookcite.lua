@@ -32,7 +32,7 @@ local function ensure_html_deps()
   if quarto and quarto.doc and quarto.doc.is_format("html:js") then
     quarto.doc.add_html_dependency({
       name = "ookcite-ssg",
-      version = "0.2.5",
+      version = "0.2.6",
       stylesheets = { "assets/ookcite-ssg.css" },
       scripts = { "assets/ookcite-ssg.js" },
     })

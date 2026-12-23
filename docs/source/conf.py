@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages" / "sphin
 project = "ookcite-ssg"
 author = "Rohit Goswami"
 copyright = '2026, <a href="https://turtletech.us">TurtleTech ehf.</a>'
-release = "0.2.5"
+release = "0.2.6"
 
 extensions = [
     "sphinx_ookcite",
