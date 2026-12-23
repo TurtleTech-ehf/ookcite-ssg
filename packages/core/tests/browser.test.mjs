@@ -16,7 +16,7 @@ function shell(entries, attrs = "") {
     <div class="ook-controls"></div><div class="ook-body">prerendered</div>${data}</div></div>`;
 }
 
-function open(body, { fetch } = {}) {
+async function open(body, { fetch } = {}) {
   const { window } = new JSDOM(`<!doctype html><body>${body}</body>`, {
     runScripts: "outside-only",
     url: "https://example.org/",
@@ -28,10 +28,10 @@ function open(body, { fetch } = {}) {
     return "blob:x";
   };
   window.HTMLAnchorElement.prototype.click = () => {};
-  window.eval(script);
-  if (window.document.readyState === "loading") {
-    window.document.dispatchEvent(new window.Event("DOMContentLoaded"));
+  if (window.document.readyState !== "complete") {
+    await new Promise((resolve) => window.addEventListener("load", resolve));
   }
+  window.eval(script);
   return window;
 }
 
@@ -44,15 +44,15 @@ function search(window, text) {
   input.dispatchEvent(new window.Event("input"));
 }
 
-test("the records in the page become a searchable list", () => {
-  const window = open(shell(ENTRIES));
+test("the records in the page become a searchable list", async () => {
+  const window = await open(shell(ENTRIES));
   assert.deepEqual(titles(window), ["Newer", "Older"]);
   search(window, "hopper");
   assert.deepEqual(titles(window), ["Older"]);
 });
 
 test("a download after a search without hits does not hold the earlier hits", async () => {
-  const window = open(shell(ENTRIES));
+  const window = await open(shell(ENTRIES));
   search(window, "nothing has this text");
   window.document.querySelector('[data-ook-export="bib"]').click();
   assert.equal(await window.downloads[0].size, 0);
@@ -60,7 +60,7 @@ test("a download after a search without hits does not hold the earlier hits", as
 
 test("an empty selection stays empty instead of loading the whole collection", async () => {
   let requests = 0;
-  const window = open(shell([]), {
+  const window = await open(shell([]), {
     fetch: () => {
       requests += 1;
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ entries: ENTRIES }) });
@@ -75,15 +75,79 @@ test("a collection loaded in the browser brings its own name", async () => {
   const answer = { name: "Loaded", entries: ENTRIES };
   const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(answer) });
   for (const [attrs, heading] of [['data-ook-custom-title=""', "Loaded"], ['data-ook-custom-title="Mine"', "Placeholder"]]) {
-    const window = open(`${shell(null, attrs).replace("<div class=\"ook-controls\">", '<span class="ook-title">Placeholder</span>$&')}`, { fetch });
+    const window = await open(`${shell(null, attrs).replace("<div class=\"ook-controls\">", '<span class="ook-title">Placeholder</span>$&')}`, { fetch });
     await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(window.document.querySelector(".ook-title").textContent, heading);
   }
 });
 
-test("the way back from a bibliography survives, and leads only into the site", () => {
+test("the way back from a bibliography survives, and leads only into the site", async () => {
   const backlinks = ["../page.html#ookcite-cite-b2026-1", "javascript:alert(1)#ookcite-cite-x"];
-  const window = open(shell([{ ...ENTRIES[0], backlinks }]));
+  const window = await open(shell([{ ...ENTRIES[0], backlinks }]));
   const links = [...window.document.querySelectorAll(".ook-backlinks a")];
   assert.deepEqual(links.map((el) => el.getAttribute("href")), ["../page.html#ookcite-cite-b2026-1"]);
+});
+
+function withClipboard(window) {
+  const copied = [];
+  Object.defineProperty(window.navigator, "clipboard", {
+    value: { writeText: (text) => { copied.push(text); return Promise.resolve(); } },
+  });
+  return copied;
+}
+
+const button = (window, label) =>
+  [...window.document.querySelectorAll("button")].find((el) => el.textContent === label);
+
+test("every documented citation style can be copied", async () => {
+  const window = await open(shell(ENTRIES.slice(0, 1)));
+  const copied = withClipboard(window);
+  for (const style of ["BibTeX", "APA", "IEEE", "Chicago"]) button(window, `Copy ${style}`).click();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(copied.length, 4);
+  assert.match(copied[2], /^Ada Lovelace, "Newer,"/);
+});
+
+test("a second click keeps the label of the button", async () => {
+  const window = await open('<button data-ook-copy-text="x">Copy .bib</button>');
+  withClipboard(window);
+  let restore = [];
+  window.setTimeout = (run) => restore.push(run);
+  window.clearTimeout = () => { restore = []; };
+  const copy = button(window, "Copy .bib");
+  for (let i = 0; i < 2; i++) {
+    copy.click();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(copy.textContent, "Copied!");
+  }
+  restore.forEach((run) => run());
+  assert.equal(copy.textContent, "Copy .bib");
+});
+
+test("entries with the same key stay apart", async () => {
+  const twins = ["One", "Two"].map((title) => ({ cite_key: "same", title, year: 2020 }));
+  const window = await open(shell(twins));
+  const copied = withClipboard(window);
+  const buttons = [...window.document.querySelectorAll("[data-ook-copy-bib]")];
+  buttons.forEach((el) => el.click());
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.match(copied[0], /@article\{same,\n  title = \{\{One\}\}/);
+  assert.match(copied[1], /@article\{sameb,\n  title = \{\{Two\}\}/);
+});
+
+test("choosing an entry keeps the focus on its checkbox", async () => {
+  const window = await open(shell(ENTRIES));
+  const box = window.document.querySelector("[data-ook-select]");
+  box.focus();
+  box.checked = true;
+  box.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(window.document.activeElement, box);
+  assert.match(window.document.querySelector(".ook-status-text").textContent, /1 selected/);
+});
+
+test("a list that arrives after the page is started too", async () => {
+  const window = await open("<main></main>");
+  window.document.querySelector("main").innerHTML = shell(ENTRIES);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.ok(window.document.querySelector(".ook-search"));
 });

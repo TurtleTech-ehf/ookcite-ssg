@@ -297,6 +297,9 @@
     return csl;
   }
 
+  // Citation styles that can be copied, with the names their buttons have.
+  var STYLES = { apa: "APA", ieee: "IEEE", chicago: "Chicago" };
+
   function formatCitation(entry, style) {
     var authors = Array.isArray(entry.authors) ? entry.authors : [];
     var authorStr = authors.length > 6 ? authors.slice(0, 6).join(", ") + " et al." : authors.join(", ");
@@ -396,11 +399,14 @@
 
   function copyToClipboard(text, btn, label) {
     if (!text) return;
-    var orig = btn.textContent;
     function flash() {
+      // A second click may come while the first one is still confirmed.
+      if (btn._ookLabel == null) btn._ookLabel = btn.textContent;
+      clearTimeout(btn._ookTimer);
       btn.textContent = label || "Copied!";
-      setTimeout(function () {
-        btn.textContent = orig;
+      btn._ookTimer = setTimeout(function () {
+        btn.textContent = btn._ookLabel;
+        btn._ookLabel = null;
       }, 1500);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -475,7 +481,12 @@
     }
     if (opts.showBibtex) {
       badges.push('<button type="button" class="ook-badge" data-ook-copy-bib="' + escHtml(key) + '">Copy BibTeX</button>');
-      badges.push('<button type="button" class="ook-badge" data-ook-copy-apa="' + escHtml(key) + '">Copy APA</button>');
+      Object.keys(STYLES).forEach(function (style) {
+        badges.push(
+          '<button type="button" class="ook-badge" data-ook-copy-cite="' + escHtml(key) + '" data-ook-style="' + style + '">Copy ' +
+          STYLES[style] + "</button>"
+        );
+      });
     }
 
     var abstractHtml = "";
@@ -508,6 +519,11 @@
     entries = entries.map(normalizeEntry);
     var entryMap = Object.create(null);
     entries.forEach(function (e) {
+      // Buttons, checkboxes and BibTeX files find an entry by its key.
+      var key = makeCiteKey(e);
+      for (var i = 0; entryMap[e.cite_key || key]; i++) {
+        e.cite_key = key + (i < 25 ? String.fromCharCode(98 + i) : "-" + (i + 2));
+      }
       entryMap[makeCiteKey(e)] = e;
     });
 
@@ -662,8 +678,7 @@
       return visible;
     }
 
-    function renderList() {
-      var visible = filterAndSortEntries(entries, state);
+    function renderStatus(visible) {
       var isFiltered = Boolean(
         state.query || state.year || state.venue || state.tag || state.entryType || state.oaOnly
       );
@@ -675,9 +690,14 @@
         if (selectedKeys.size > 0) msg += " · " + selectedKeys.size + " selected for export";
         statusText.textContent = msg;
       }
+      shell._ookVisible = target;
+    }
+
+    function renderList() {
+      var visible = filterAndSortEntries(entries, state);
+      renderStatus(visible);
 
       if (!visible.length) {
-        shell._ookVisible = target;
         bodyEl.innerHTML = '<div class="ook-empty">' +
           (entries.length ? "No references match the current filters." : "No references.") + "</div>";
         return;
@@ -717,7 +737,6 @@
           visible.map(function (e) { return renderEntryCard(e, renderOpts); }).join("") +
           "</ul>";
       }
-      shell._ookVisible = target;
     }
 
     var searchInput = controlsEl.querySelector(".ook-search");
@@ -804,7 +823,8 @@
       var key = cb.getAttribute("data-ook-select");
       if (cb.checked) selectedKeys.add(key);
       else selectedKeys.delete(key);
-      renderList();
+      // Drawing the list again would take the focus from the checkbox.
+      renderStatus(filterAndSortEntries(entries, state));
     });
 
     bodyEl.addEventListener("click", function (ev) {
@@ -814,10 +834,11 @@
         if (entry) copyToClipboard(entryToBibtex(entry), bibBtn, "Copied BibTeX!");
         return;
       }
-      var apaBtn = ev.target.closest("[data-ook-copy-apa]");
-      if (apaBtn) {
-        var entry2 = entryMap[apaBtn.getAttribute("data-ook-copy-apa")];
-        if (entry2) copyToClipboard(formatCitation(entry2, "apa"), apaBtn, "Copied APA!");
+      var citeBtn = ev.target.closest("[data-ook-copy-cite]");
+      if (citeBtn) {
+        var cited = entryMap[citeBtn.getAttribute("data-ook-copy-cite")];
+        var style = citeBtn.getAttribute("data-ook-style");
+        if (cited) copyToClipboard(formatCitation(cited, style), citeBtn, "Copied " + STYLES[style] + "!");
       }
     });
 
@@ -867,6 +888,8 @@
     if (!hash || hash.indexOf("#ookcite-ref-") !== 0) return;
     var el = document.getElementById(hash.slice(1));
     if (!el) return;
+    // The list was drawn after the browser had looked for the target.
+    if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
     el.classList.add("is-highlighted");
     setTimeout(function () {
       el.classList.remove("is-highlighted");
@@ -954,12 +977,25 @@
 
     wireInlinePopovers();
     window.addEventListener("hashchange", highlightHashRef);
+    bootShells();
     highlightHashRef();
 
-    var shells = document.querySelectorAll(".ookcite-shell");
+    // Sites that load the next page into this one (Material for MkDocs,
+    // VitePress, Docusaurus) bring new lists without a new document.
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(function (records) {
+        var added = records.some(function (record) { return record.addedNodes.length > 0; });
+        if (added && document.querySelector(".ookcite-shell:not([data-ook-booted])")) bootShells();
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function bootShells() {
+    var shells = document.querySelectorAll(".ookcite-shell:not([data-ook-booted])");
     Array.prototype.forEach.call(shells, function (shell) {
-      var insideComponent = Boolean(shell.closest("ookcite-collection"));
-      if (insideComponent) {
+      if (shell.closest("ookcite-collection")) {
+        if (shell._ookWaits) return;
+        shell._ookWaits = true;
         setTimeout(function () {
           bootShell(shell);
         }, 700);
