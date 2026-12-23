@@ -286,7 +286,11 @@ local function token_of(args)
 end
 
 local function is_html()
-  return not (quarto and quarto.doc) or quarto.doc.is_format("html") or quarto.doc.is_format("html:js")
+  if not (quarto and quarto.doc) then
+    return true
+  end
+  -- EPUB counts as HTML, but its pages are XHTML and rarely run scripts.
+  return quarto.doc.is_format("html:js") or (quarto.doc.is_format("html") and not quarto.doc.is_format("epub"))
 end
 
 return {
@@ -296,7 +300,7 @@ return {
     if not is_html() then
       -- Pandoc writes the link and quotes it for the format at hand.
       local title = option(kwargs, "title", "OokCite Collection (" .. token .. ")")
-      return pandoc.Para({ pandoc.Link({ pandoc.Str(title) }, links_of(token, kwargs).shared) })
+      return pandoc.Blocks({ pandoc.Para({ pandoc.Link({ pandoc.Str(title) }, links_of(token, kwargs).shared) }) })
     end
     ensure_html_deps()
     return pandoc.RawBlock("html", render_collection_html(token, kwargs))
@@ -306,8 +310,11 @@ return {
     local token = token_of(args)
     local links = links_of(token, kwargs or {})
     local bib = fetch_url(links.bib) or ("% Fetch from " .. links.bib .. "\n")
+    -- Exports separate the parts of some fields with control characters, which
+    -- TeX and XHTML refuse.
+    bib = bib:gsub("[%z\1-\8\11\12\14-\31\127]", " ")
     if not is_html() then
-      return pandoc.CodeBlock(bib, { class = "bibtex" })
+      return pandoc.Blocks({ pandoc.CodeBlock(bib, { class = "bibtex" }) })
     end
     ensure_html_deps()
     local html = table.concat({

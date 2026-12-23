@@ -41,7 +41,7 @@ def test_generated_bibtex_compiles_and_opens_no_file(tmp_path: Path) -> None:
     assert "/etc/passwd" not in run_latex(tmp_path, "paper.tex").replace("//", "/")
 
 
-@pytest.mark.parametrize("name", ["tex", "hostile"])
+@pytest.mark.parametrize("name", ["tex", "hostile", "antics"])
 def test_sphinx_latex_compiles_and_opens_no_file(tmp_path: Path, api, name: str) -> None:
     keys = [entry["metadata"]["citation_key"] for entry in load_payload("tex")["entries"][:2]]
     cites = " ".join(f":ookcite:`{key}`" for key in keys) if name == "tex" else ""
@@ -51,7 +51,7 @@ def test_sphinx_latex_compiles_and_opens_no_file(tmp_path: Path, api, name: str)
         f".. ookcite-collection:: {api.token(name)}\n\n{cites}\n\n"
         ":ookcite:`Label } \\\\input x <10.1000/a_b%20c#d~e>`\n\n"
         f".. ookcite-bib:: {api.token(name)}\n\n"
-        ".. ookcite-cite::\n   :title: $x$ ^^5cinput^^7b/etc/passwd^^7d\n   :doi: 10.1000/a_b\n\n"
+        ".. ookcite-cite::\n   :title: $x$ ^^5cinput^^7b/etc/passwd^^7d α Λ ς 漢 ∞\n   :doi: 10.1000/a_b\n\n"
         ".. ookcite-bibliography::\n",
         builder="latex",
     )

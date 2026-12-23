@@ -36,7 +36,7 @@ class Site:
         payload = {"name": "Refs", "entries": [{"metadata": entry} for entry in entries]}
         for token in ("DemoTok123", "OtherTok123"):
             (self.src / "snapshots" / f"{token}.json").write_text(json.dumps(payload), encoding="utf-8")
-            (self.src / "snapshots" / f"{token}.bib").write_text("@misc{x,\n}\n", encoding="utf-8")
+            (self.src / "snapshots" / f"{token}.bib").write_text("@misc{x,\n  refs = {1\x1f2},\n}\n", encoding="utf-8")
 
     def page(self, name: str, body: str) -> None:
         path = self.src / f"{name}.rst"

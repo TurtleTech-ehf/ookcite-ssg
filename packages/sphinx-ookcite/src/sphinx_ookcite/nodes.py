@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -59,7 +60,9 @@ def _bib_uri(builder: Any, alias: str) -> str:
 
 
 def _esc(text: str) -> str:
-    return html.escape(text, quote=True)
+    # Exports separate the parts of some fields with control characters, which
+    # the XHTML pages of an EPUB may not contain.
+    return html.escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text), quote=True)
 
 
 def _http_url(url: str) -> str:
@@ -449,9 +452,36 @@ def visit_collection_text(self: Any, node: OokCiteCollectionNode) -> None:
     raise nodes.SkipNode
 
 
+# What pdfLaTeX prints with the fonts Sphinx loads; it stops at anything else.
+_PDFLATEX_REFUSES = re.compile(
+    r"[^\x00-\u017f\u2013\u2014\u2018-\u201a\u201c-\u201e\u2020-\u2022\u2026\u20ac\u2122]"
+)
+_GREEK_CAPITALS = frozenset("gamma delta theta lambda xi pi sigma upsilon phi psi omega".split())
+
+
+def _is_pdflatex(visitor: Any) -> bool:
+    return getattr(getattr(visitor, "config", None), "latex_engine", "") == "pdflatex"
+
+
+def _code_point(match: re.Match[str]) -> str:
+    return f"U+{ord(match.group(0)):04X}"
+
+
+def _math_letter(match: re.Match[str]) -> str:
+    """Greek letters are common in titles, and TeX has them for formulas."""
+    kind, _, letter = unicodedata.name(match.group(0), "").rpartition(" LETTER ")
+    letter = {"LAMDA": "LAMBDA", "FINAL SIGMA": "VARSIGMA"}.get(letter, letter).lower()
+    if kind == "GREEK SMALL" and letter.isalpha() and letter != "omicron":
+        return f"\\ensuremath{{\\{letter}}}"
+    if kind == "GREEK CAPITAL" and letter in _GREEK_CAPITALS:
+        return f"\\ensuremath{{\\{letter.capitalize()}}}"
+    return _code_point(match)
+
+
 def _tex(visitor: Any, text: str) -> str:
     """Quote text for TeX, which stops at control characters and U+2028."""
-    return visitor.encode(re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", text))
+    quoted = visitor.encode(re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", text))
+    return _PDFLATEX_REFUSES.sub(_math_letter, quoted) if _is_pdflatex(visitor) else quoted
 
 
 def _tex_key(key: str) -> str:
@@ -535,6 +565,8 @@ def visit_bib_latex(self: Any, node: OokCiteBibNode) -> None:
     # the environment early.
     bib = neutralize_sphinx_verbatim(node["bibtex"])
     bib = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", bib)
+    if _is_pdflatex(self):
+        bib = _PDFLATEX_REFUSES.sub(_code_point, bib)
     self.body.append("\n\\begin{sphinxVerbatim}\n" + bib + "\n\\end{sphinxVerbatim}\n")
     raise nodes.SkipNode
 

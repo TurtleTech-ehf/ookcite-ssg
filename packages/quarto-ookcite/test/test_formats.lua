@@ -6,14 +6,14 @@ local format = "html"
 quarto = {
   doc = {
     is_format = function(name)
-      return format == "html" and (name == "html" or name == "html:js")
+      return name == format or (name == "html" and format == "epub") or (name == "html:js" and format == "html")
     end,
     add_html_dependency = function() end,
   },
 }
 pandoc.mediabag.fetch = function(url)
   if url:find("/export.bib", 1, true) then
-    return "application/x-bibtex", "@misc{a,\n  title = {\\end{verbatim}\\input{/etc/passwd}},\n}\n"
+    return "application/x-bibtex", "@misc{a,\n  refs = {1\0312},\n  title = {\\end{verbatim}\\input{/etc/passwd}},\n}\n"
   end
   return "application/json", '{"name": "Name", "entries": [{"title": "One"}, {"title": "Two"}, {"title": "Three"}]}'
 end
@@ -44,13 +44,19 @@ html = render("ookcite-bib", { ["api-base"] = "https://api.example/" }).text
 assert(html:find('href="https://api.example/api/v1/shared/MIBWB7d_fZki/export.bib"', 1, true), "api-base of the export")
 
 format = "latex"
-local function latex(block)
-  return pandoc.write(pandoc.Pandoc({ block }), "latex")
+local function latex(blocks)
+  -- Quarto accepts a list of blocks, not a single one, for these formats.
+  assert(pandoc.utils.type(blocks) == "Blocks")
+  return pandoc.write(pandoc.Pandoc(blocks), "latex")
 end
 local link = latex(render("ookcite-collection"))
 assert(link:find("(MIBWB7d\\_fZki)", 1, true), "the underscore of a token is text: " .. link)
 local bib = latex(render("ookcite-bib"))
+assert(not bib:find("\031", 1, true), "control characters")
 assert(bib:find("title", 1, true), "the export is in the PDF")
 assert(select(2, bib:gsub("\\end{verbatim}", "")) <= 1 and not bib:find("\n\\input", 1, true), bib)
+
+format = "epub"
+assert(not render("ookcite-collection")[1].format, "no raw HTML in an EPUB")
 
 print("quarto-ookcite formats passed!")
