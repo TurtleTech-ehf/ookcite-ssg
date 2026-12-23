@@ -162,25 +162,25 @@ function ookcite_wp_fetch_bibtex( string $token ): ?string {
 }
 
 /**
+ * Version of an asset for its URL. It changes with the file, so that browsers do
+ * not keep the script of an earlier release next to pages of the new one.
+ */
+function ookcite_wp_asset_version( string $path ): string {
+	$changed = filemtime( __DIR__ . '/' . $path );
+	return OOKCITE_WP_VERSION . ( false !== $changed ? '-' . $changed : '' );
+}
+
+/**
  * Enqueue shared @ookcite/core assets lazily on pages that render a shortcode or block.
  */
 function ookcite_wp_enqueue_assets(): void {
 	if ( ! function_exists( 'wp_enqueue_style' ) || ! function_exists( 'plugins_url' ) ) {
 		return;
 	}
-	wp_enqueue_style(
-		'ookcite-ssg',
-		plugins_url( 'assets/ookcite-ssg.css', __FILE__ ),
-		array(),
-		OOKCITE_WP_VERSION
-	);
-	wp_enqueue_script(
-		'ookcite-ssg',
-		plugins_url( 'assets/ookcite-ssg.js', __FILE__ ),
-		array(),
-		OOKCITE_WP_VERSION,
-		true
-	);
+	$style  = 'assets/ookcite-ssg.css';
+	$script = 'assets/ookcite-ssg.js';
+	wp_enqueue_style( 'ookcite-ssg', plugins_url( $style, __FILE__ ), array(), ookcite_wp_asset_version( $style ) );
+	wp_enqueue_script( 'ookcite-ssg', plugins_url( $script, __FILE__ ), array(), ookcite_wp_asset_version( $script ), true );
 }
 
 /**

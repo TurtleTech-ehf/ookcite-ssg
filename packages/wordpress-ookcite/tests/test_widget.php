@@ -31,6 +31,17 @@ function wp_remote_retrieve_body( array $response ): string {
 	return $GLOBALS['payload'];
 }
 
+$versions = array();
+function plugins_url( string $path, string $file ): string {
+	return 'https://example.org/' . $path;
+}
+function wp_enqueue_style( string $handle, string $src, array $deps, string $version ): void {
+	$GLOBALS['versions'][ basename( $src ) ] = $version;
+}
+function wp_enqueue_script( string $handle, string $src, array $deps, string $version ): void {
+	$GLOBALS['versions'][ basename( $src ) ] = $version;
+}
+
 require_once __DIR__ . '/../ookcite-wordpress.php';
 
 function check( bool $condition, string $message ): void {
@@ -49,6 +60,11 @@ foreach ( array( 'class="ookcite-shell"', 'data-ook-token="y5LhzzlOEYdo"', 'clas
 	check( false !== strpos( $html, $hook ), "the browser script needs {$hook}" );
 }
 check( 11 === count( page_data( $html ) ?? array() ), 'all records travel to the browser' );
+
+foreach ( $versions as $file => $version ) {
+	check( false !== strpos( $version, (string) filemtime( __DIR__ . '/../assets/' . $file ) ), "browsers load a changed {$file} again" );
+}
+check( 2 === count( $versions ), 'the page loads the stylesheet and the script' );
 
 $html = ookcite_wp_render_collection( array( 'token' => 'y5LhzzlOEYdo', 'year' => '1901' ) );
 check( array() === page_data( $html ), 'a filter without hits yields an empty list' );
