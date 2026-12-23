@@ -10,7 +10,9 @@ module Jekyll
 
       def esc(val)
         # The result goes through Markdown, where a blank line ends an HTML block.
-        CGI.escapeHTML(val.to_s).gsub("\r", "&#13;").gsub("\n", "&#10;")
+        # Exports separate the parts of some fields with control characters.
+        text = val.to_s.gsub(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/, " ")
+        CGI.escapeHTML(text).gsub("\r", "&#13;").gsub("\n", "&#10;")
       end
 
       # Without a "<" the text can neither end the script element nor, with

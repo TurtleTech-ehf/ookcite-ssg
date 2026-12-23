@@ -7,7 +7,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from shared import COLLECTIONS, assert_reads_like, load_expected, page_data
+from shared import (
+    COLLECTIONS,
+    assert_reads_like,
+    assert_shows_bibtex,
+    load_expected,
+    page_data,
+)
 
 
 def build(tmp_path: Path, api, body: str, builder: str = "html", conf: str = "") -> Path:
@@ -72,3 +78,9 @@ def test_filter_without_hits_stays_empty(tmp_path: Path, api) -> None:
     assert page_data(html) == []
     assert "No references." in html
     assert 'data-ook-theme="dark"' in html
+
+
+@pytest.mark.parametrize("name", ["antics", "hostile"])
+def test_bibtex_block(tmp_path: Path, api, name: str) -> None:
+    site = build(tmp_path, api, f".. ookcite-bib:: {api.token(name)}")
+    assert_shows_bibtex((site / "index.html").read_text(encoding="utf-8"), name)

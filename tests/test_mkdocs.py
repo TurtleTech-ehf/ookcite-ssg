@@ -8,7 +8,13 @@ from html import unescape
 from pathlib import Path
 
 import pytest
-from shared import COLLECTIONS, assert_reads_like, load_expected, page_data
+from shared import (
+    COLLECTIONS,
+    assert_reads_like,
+    assert_shows_bibtex,
+    load_expected,
+    page_data,
+)
 
 
 def build(tmp_path: Path, api, body: str, options: str = "", *, strict: bool = True) -> Path:
@@ -95,3 +101,9 @@ def test_damaged_cache_is_read_again(tmp_path: Path, api) -> None:
     (tmp_path / "cache" / "shared-antics.json").write_text('{"name": "cut o', encoding="utf-8")
     site = build(tmp_path, api, f"```ookcite-collection\ntoken: {api.token('antics')}\n```")
     assert "HyperLogLog" in (site / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["antics", "hostile"])
+def test_bibtex_block(tmp_path: Path, api, name: str) -> None:
+    site = build(tmp_path, api, f"```ookcite-bib\ntoken: {api.token(name)}\n```")
+    assert_shows_bibtex((site / "index.html").read_text(encoding="utf-8"), name)

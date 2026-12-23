@@ -94,3 +94,9 @@ test("the stylesheet and the script can be imported", () => {
     assert.ok(fs.existsSync(new URL(import.meta.resolve(`@ookcite/ssg/assets/${name}`))));
   }
 });
+
+test("control characters of an export stay out of the page", () => {
+  const html = renderFence("ookcite-bib", {}, { bibs: { DemoTok123: "@misc{a,\n  refs = {1\x1f2},\n}\n" } });
+  assert.ok(!html.includes("\x1f"));
+  assert.match(html, /refs = \{1 2\}/);
+});

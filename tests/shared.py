@@ -11,6 +11,8 @@ in (``hostile``) and a collection without entries (``empty``).
 from __future__ import annotations
 
 import json
+import re
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -102,3 +104,11 @@ def assert_reads_like(
     wanted_authors = [", ".join(entry["authors"][:6]) for entry in expected if entry["authors"]]
     shown = [line.removesuffix(" et al.") for line in page.authors if line]
     assert sorted(shown) == sorted(wanted_authors)
+
+
+def assert_shows_bibtex(html: str, name: str) -> None:
+    """The page shows the export, without the control characters HTML forbids."""
+    exported = (SHARED / "collections" / f"{name}.bib").read_text(encoding="utf-8")
+    assert not re.search(r"[\x1e\x1f]", html)
+    text = unescape(html.split("<code>")[1].split("</code>")[0])
+    assert text.strip() == re.sub(r"[\x1e\x1f]", " ", exported).strip()

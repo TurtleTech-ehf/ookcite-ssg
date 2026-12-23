@@ -3,6 +3,8 @@ import { DEFAULT_API_BASE, DEFAULT_APP_BASE } from "./client.mjs";
 
 export function esc(val) {
   return String(val ?? "")
+    // Exports separate the parts of some fields with control characters.
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, " ")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

@@ -590,6 +590,8 @@ function ookcite_wp_render_bib( array $atts ): string {
 		return '<p><a href="' . $esc_url( $bib_url ) . '" rel="noopener noreferrer">Download BibTeX (.bib)</a></p>';
 	}
 
+	// Exports separate the parts of some fields with control characters.
+	$bib = (string) preg_replace( '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', ' ', $bib );
 	$pre = '<pre class="ookcite-bib-block"><code>' . $esc_html( $bib ) . '</code></pre>';
 	if ( 'false' !== strtolower( (string) $atts['collapsed'] ) ) {
 		return '<details class="ookcite-bib-details"><summary>' . $esc_html( (string) $atts['summary'] ) . '</summary>' . $pre . '</details>';

@@ -13,6 +13,7 @@ from shared import (
     REPO,
     SHARED,
     assert_reads_like,
+    assert_shows_bibtex,
     load_expected,
     page_data,
 )
@@ -64,3 +65,9 @@ def test_second_build_works_in_the_c_locale(tmp_path: Path, api) -> None:
         env={**os.environ, "LC_ALL": "C", "LANG": "C"},
     )
     assert "Frédéric Meunier" in (tmp_path / "_site" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["antics", "hostile"])
+def test_bibtex_block(tmp_path: Path, api, name: str) -> None:
+    site = build(tmp_path, api, f"{{% ookcite_bib {api.token(name)} %}}")
+    assert_shows_bibtex((site / "index.html").read_text(encoding="utf-8"), name)

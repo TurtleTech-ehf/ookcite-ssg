@@ -9,7 +9,14 @@ from html import unescape
 from pathlib import Path
 
 import pytest
-from shared import COLLECTIONS, REPO, assert_reads_like, load_expected, page_data
+from shared import (
+    COLLECTIONS,
+    REPO,
+    assert_reads_like,
+    assert_shows_bibtex,
+    load_expected,
+    page_data,
+)
 
 MODULE = REPO / "packages" / "hugo-ookcite"
 # Hugo does not fetch from this machine unless it is told to.
@@ -95,3 +102,11 @@ def test_example_site_builds(tmp_path: Path, api) -> None:
     assert "HyperLogLog" in html
     assert "ookcite-card" in html
     assert (site / "public" / "ookcite" / "y5LhzzlOEYdo.bib").is_file()
+
+
+@pytest.mark.parametrize("name", ["antics", "hostile"])
+def test_bibtex_block(tmp_path: Path, api, name: str) -> None:
+    site = build(
+        tmp_path, f'{{{{< ookcite-bib token="{api.token(name)}" api_base="{api.url}" >}}}}'
+    )
+    assert_shows_bibtex((site / "index.html").read_text(encoding="utf-8"), name)

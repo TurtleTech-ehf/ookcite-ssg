@@ -20,7 +20,9 @@ DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
 
 def esc(val: Any) -> str:
     # The result goes through Markdown, where a blank line ends an HTML block.
-    text = html.escape(str(val or ""), quote=True)
+    # Exports separate the parts of some fields with control characters.
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", str(val or ""))
+    text = html.escape(text, quote=True)
     return text.replace("\r", "&#13;").replace("\n", "&#10;")
 
 
