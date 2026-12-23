@@ -1,0 +1,15 @@
+{{- /* First non-empty value of .keys in .metadata, then in .item. */ -}}
+{{- $keys := .keys -}}
+{{- $out := false -}}
+{{- $found := false -}}
+{{- range $source := slice .metadata .item -}}
+  {{- range $key := $keys -}}
+    {{- if not $found -}}
+      {{- with index $source $key -}}
+        {{- $out = . -}}
+        {{- $found = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

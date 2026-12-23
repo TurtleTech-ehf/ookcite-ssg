@@ -26,31 +26,7 @@ module Jekyll
       end
 
       def normalize_entries(payload)
-        return [] unless payload.is_a?(Hash)
-
-        raw = payload["entries"] || payload["items"] || []
-        raw.filter_map do |it|
-          next unless it.is_a?(Hash)
-
-          authors = Array(it["authors"]).map do |a|
-            a.is_a?(Hash) ? (a["name"] || [a["given"], a["family"]].compact.join(" ")) : a.to_s
-          end.reject(&:empty?)
-          doi = it["doi"].to_s.strip.sub(%r{\Ahttps?://(?:dx\.)?doi\.org/}i, "")
-          {
-            "cite_key" => it["cite_key"] || it["key"] || "",
-            "title" => it["title"] || "Untitled",
-            "authors" => authors,
-            "year" => it["year"] || it["published_year"],
-            "venue" => it["venue"] || it["journal"] || "",
-            "doi" => doi,
-            "url" => it["url"] || "",
-            "oa_pdf_url" => it["oa_pdf_url"] || it["pdf_url"] || "",
-            "abstract" => it["abstract"] || "",
-            "bibtex" => it["bibtex"] || "",
-            "entry_type" => (it["entry_type"] || "article").to_s.downcase,
-            "tags" => Array(it["tags"]).map(&:to_s),
-          }
-        end
+        Records.normalize_all(payload)
       end
 
       def render_collection(token, payload, opts: {}, api_base: DEFAULT_API_BASE, app_base: DEFAULT_APP_BASE, bib_href: nil)

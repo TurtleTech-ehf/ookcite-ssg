@@ -1,0 +1,374 @@
+[
+ {
+  "cite_key": "sweeneyKanonymityModelProtecting2002",
+  "title": "k-ANONYMITY: A MODEL FOR PROTECTING PRIVACY",
+  "authors": [
+   "Latanya Sweeney"
+  ],
+  "names": [
+   {
+    "family": "Sweeney",
+    "given": "Latanya"
+   }
+  ],
+  "year": 2002,
+  "venue": "International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems",
+  "doi": "10.1142/s0218488502001648",
+  "url": "https://doi.org/10.1142/s0218488502001648",
+  "oa_pdf_url": "",
+  "abstract": "Stand-in for the abstract of record 1. It keeps the characters μ of the original.",
+  "entry_type": "article",
+  "volume": "10",
+  "issue": "05",
+  "pages": "557-570",
+  "tags": []
+ },
+ {
+  "cite_key": "elemamCriticalAppraisalArticle2015",
+  "title": "A critical appraisal of the Article 29 Working Party Opinion 05/2014 on data anonymization techniques",
+  "authors": [
+   "K. El Emam",
+   "C. Alvarez"
+  ],
+  "names": [
+   {
+    "family": "El Emam",
+    "given": "K."
+   },
+   {
+    "family": "Alvarez",
+    "given": "C."
+   }
+  ],
+  "year": 2015,
+  "venue": "International Data Privacy Law",
+  "doi": "10.1093/idpl/ipu033",
+  "url": "https://doi.org/10.1093/idpl/ipu033",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "5",
+  "issue": "1",
+  "pages": "73-87",
+  "tags": []
+ },
+ {
+  "cite_key": "unknownStateEstimation2017",
+  "title": "State Estimation",
+  "authors": [],
+  "names": [],
+  "year": 2017,
+  "venue": "Classification, Parameter Estimation and State Estimation",
+  "doi": "10.1002/9781119152484.ch5",
+  "url": "https://doi.org/10.1002/9781119152484.ch5",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "other",
+  "volume": "",
+  "issue": "",
+  "pages": "115-205",
+  "tags": []
+ },
+ {
+  "cite_key": "flajoletHyperloglogAnalysisNearoptimal2007",
+  "title": "HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm",
+  "authors": [
+   "Philippe Flajolet",
+   "Éric Fusy",
+   "Olivier Gandouet",
+   "Frédéric Meunier"
+  ],
+  "names": [
+   {
+    "family": "Flajolet",
+    "given": "Philippe"
+   },
+   {
+    "family": "Fusy",
+    "given": "Éric"
+   },
+   {
+    "family": "Gandouet",
+    "given": "Olivier"
+   },
+   {
+    "family": "Meunier",
+    "given": "Frédéric"
+   }
+  ],
+  "year": 2007,
+  "venue": "Discrete Mathematics & Theoretical Computer Science",
+  "doi": "10.46298/dmtcs.3545",
+  "url": "https://doi.org/10.46298/dmtcs.3545",
+  "oa_pdf_url": "",
+  "abstract": "Stand-in for the abstract of record 2. It keeps the characters $ % ^ \\ \" ' { } of the original.",
+  "entry_type": "article",
+  "volume": "DMTCS Proceedings vol. AH,...",
+  "issue": "Proceedings",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "cormodeImprovedDataStream2005",
+  "title": "An improved data stream summary: the count-min sketch and its applications",
+  "authors": [
+   "Graham Cormode",
+   "S. Muthukrishnan"
+  ],
+  "names": [
+   {
+    "family": "Cormode",
+    "given": "Graham"
+   },
+   {
+    "family": "Muthukrishnan",
+    "given": "S."
+   }
+  ],
+  "year": 2005,
+  "venue": "Journal of Algorithms",
+  "doi": "10.1016/j.jalgor.2003.12.001",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "article",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "shapiroConflictfreeReplicatedData2011",
+  "title": "Conflict-Free Replicated Data Types",
+  "authors": [
+   "Marc Shapiro",
+   "Nuno Preguiça",
+   "Carlos Baquero",
+   "Marek Zawirski"
+  ],
+  "names": [
+   {
+    "family": "Shapiro",
+    "given": "Marc"
+   },
+   {
+    "family": "Preguiça",
+    "given": "Nuno"
+   },
+   {
+    "family": "Baquero",
+    "given": "Carlos"
+   },
+   {
+    "family": "Zawirski",
+    "given": "Marek"
+   }
+  ],
+  "year": 2011,
+  "venue": "Lecture Notes in Computer Science",
+  "doi": "10.1007/978-3-642-24550-3_29",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "inbook",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "dworkDifferentialPrivacy2006",
+  "title": "Differential Privacy",
+  "authors": [
+   "Cynthia Dwork"
+  ],
+  "names": [
+   {
+    "family": "Dwork",
+    "given": "Cynthia"
+   }
+  ],
+  "year": 2006,
+  "venue": "Lecture Notes in Computer Science",
+  "doi": "10.1007/11787006_1",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "inbook",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "abadiDeepLearningDifferential2016",
+  "title": "Deep Learning with Differential Privacy",
+  "authors": [
+   "Martin Abadi",
+   "Andy Chu",
+   "Ian Goodfellow",
+   "H. Brendan McMahan",
+   "Ilya Mironov",
+   "Kunal Talwar",
+   "Li Zhang"
+  ],
+  "names": [
+   {
+    "family": "Abadi",
+    "given": "Martin"
+   },
+   {
+    "family": "Chu",
+    "given": "Andy"
+   },
+   {
+    "family": "Goodfellow",
+    "given": "Ian"
+   },
+   {
+    "family": "McMahan",
+    "given": "H. Brendan"
+   },
+   {
+    "family": "Mironov",
+    "given": "Ilya"
+   },
+   {
+    "family": "Talwar",
+    "given": "Kunal"
+   },
+   {
+    "family": "Zhang",
+    "given": "Li"
+   }
+  ],
+  "year": 2016,
+  "venue": "Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security",
+  "doi": "10.1145/2976749.2978318",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "inproceedings",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "qinGeneratingSyntheticDecentralized2017",
+  "title": "Generating Synthetic Decentralized Social Graphs with Local Differential Privacy",
+  "authors": [
+   "Zhan Qin",
+   "Ting Yu",
+   "Yin Yang",
+   "Issa Khalil",
+   "Xiaokui Xiao",
+   "Kui Ren"
+  ],
+  "names": [
+   {
+    "family": "Qin",
+    "given": "Zhan"
+   },
+   {
+    "family": "Yu",
+    "given": "Ting"
+   },
+   {
+    "family": "Yang",
+    "given": "Yin"
+   },
+   {
+    "family": "Khalil",
+    "given": "Issa"
+   },
+   {
+    "family": "Xiao",
+    "given": "Xiaokui"
+   },
+   {
+    "family": "Ren",
+    "given": "Kui"
+   }
+  ],
+  "year": 2017,
+  "venue": "Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security",
+  "doi": "10.1145/3133956.3134086",
+  "url": "",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "inproceedings",
+  "volume": "",
+  "issue": "",
+  "pages": "",
+  "tags": []
+ },
+ {
+  "cite_key": "heuleHyperloglogPractice2013",
+  "title": "HyperLogLog in practice",
+  "authors": [
+   "Stefan Heule",
+   "Marc Nunkesser",
+   "Alexander Hall"
+  ],
+  "names": [
+   {
+    "family": "Heule",
+    "given": "Stefan"
+   },
+   {
+    "family": "Nunkesser",
+    "given": "Marc"
+   },
+   {
+    "family": "Hall",
+    "given": "Alexander"
+   }
+  ],
+  "year": 2013,
+  "venue": "Proceedings of the 16th International Conference on Extending Database Technology",
+  "doi": "10.1145/2452376.2452456",
+  "url": "https://doi.org/10.1145/2452376.2452456",
+  "oa_pdf_url": "",
+  "abstract": "",
+  "entry_type": "inproceedings",
+  "volume": "",
+  "issue": "",
+  "pages": "683-692",
+  "tags": []
+ },
+ {
+  "cite_key": "erlingssonRappor2014",
+  "title": "RAPPOR",
+  "authors": [
+   "Úlfar Erlingsson",
+   "Vasyl Pihur",
+   "Aleksandra Korolova"
+  ],
+  "names": [
+   {
+    "family": "Erlingsson",
+    "given": "Úlfar"
+   },
+   {
+    "family": "Pihur",
+    "given": "Vasyl"
+   },
+   {
+    "family": "Korolova",
+    "given": "Aleksandra"
+   }
+  ],
+  "year": 2014,
+  "venue": "arXiv (Cornell University)",
+  "doi": "10.1145/2660267.2660348",
+  "url": "https://doi.org/10.1145/2660267.2660348",
+  "oa_pdf_url": "",
+  "abstract": "Stand-in for the abstract of record 3.",
+  "entry_type": "inproceedings",
+  "volume": "",
+  "issue": "",
+  "pages": "1054-1067",
+  "tags": []
+ }
+]

@@ -11,6 +11,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from ._records import normalize_records
+
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
 DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
@@ -103,47 +105,6 @@ def fetch_collection_bundle(
     return payload, bib
 
 
-def normalize_entries(payload: dict[str, Any] | None) -> list[dict[str, Any]]:
-    if not payload:
-        return []
-    out: list[dict[str, Any]] = []
-    for item in payload.get("entries") or payload.get("items") or []:
-        if not isinstance(item, dict):
-            continue
-        authors = item.get("authors") or []
-        if isinstance(authors, str):
-            authors = [a.strip() for a in re.split(r"\s+and\s+|;", authors) if a.strip()]
-        elif isinstance(authors, list):
-            norm_a = []
-            for a in authors:
-                if isinstance(a, str):
-                    norm_a.append(a)
-                elif isinstance(a, dict):
-                    norm_a.append(
-                        a.get("name")
-                        or " ".join(p for p in (a.get("given"), a.get("family")) if p)
-                    )
-            authors = [a for a in norm_a if a]
-        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", str(item.get("doi") or "").strip(), flags=re.I)
-        out.append(
-            {
-                "cite_key": item.get("cite_key") or item.get("key") or "",
-                "title": item.get("title") or "Untitled",
-                "authors": authors,
-                "year": item.get("year") or item.get("published_year"),
-                "venue": item.get("venue") or item.get("journal") or "",
-                "doi": doi,
-                "url": item.get("url") or "",
-                "oa_pdf_url": item.get("oa_pdf_url") or item.get("pdf_url") or "",
-                "abstract": item.get("abstract") or "",
-                "bibtex": item.get("bibtex") or "",
-                "entry_type": str(item.get("entry_type") or "article").lower(),
-                "tags": item.get("tags") if isinstance(item.get("tags"), list) else [],
-            }
-        )
-    return out
-
-
 def render_collection_html(
     token: str,
     alias: str,
@@ -154,7 +115,7 @@ def render_collection_html(
     app_base: str,
     static_bib_href: str,
 ) -> str:
-    entries = normalize_entries(payload)
+    entries = normalize_records(payload)
     limit = int(opts.get("limit", "0") or "0")
     if limit > 0:
         entries = entries[:limit]

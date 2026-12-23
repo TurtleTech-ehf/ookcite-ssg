@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from ._records import normalize_record
+from ._records import split_name as _author_parts
+
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
 DEFAULT_APP_BASE = "https://ookcite.turtletech.us"
 DEFAULT_TIMEOUT_S = 10.0
@@ -19,6 +22,27 @@ DEFAULT_CACHE_TTL_S = 3600
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
+
+# Entry types of the API and of BibTeX, as CSL 1.0.2 names them.
+CSL_TYPES = {
+    "article": "article-journal",
+    "book": "book",
+    "booklet": "pamphlet",
+    "conference": "paper-conference",
+    "inbook": "chapter",
+    "incollection": "chapter",
+    "inproceedings": "paper-conference",
+    "manual": "report",
+    "mastersthesis": "thesis",
+    "patent": "patent",
+    "phdthesis": "thesis",
+    "proceedings": "book",
+    "report": "report",
+    "software": "software",
+    "techreport": "report",
+    "thesis": "thesis",
+    "unpublished": "manuscript",
+}
 
 
 @dataclass(frozen=True)
@@ -40,10 +64,17 @@ class CollectionEntry:
     issue: str = ""
     pages: str = ""
     tags: tuple[str, ...] = ()
+    names: tuple[dict[str, str], ...] = ()
 
     @property
     def resolved_key(self) -> str:
-        return self.cite_key.strip() or _make_cite_key(self.authors, self.year, self.title)
+        return self.cite_key.strip() or _make_cite_key(self.surnames, self.year, self.title)
+
+    @property
+    def surnames(self) -> tuple[str, ...]:
+        """Family names as the API gives them, so "Sen Gupta" stays whole."""
+        names = self.names or tuple(_author_parts(author) for author in self.authors)
+        return tuple(name.get("family") or name.get("literal", "") for name in names)
 
     def formatted_authors(self, max_authors: int = 6) -> str:
         if not self.authors:
@@ -56,12 +87,9 @@ class CollectionEntry:
         if not self.authors:
             surname = self.resolved_key
         else:
-            first = self.authors[0].strip()
-            surname = first.split(",", 1)[0].strip() if "," in first else first.split()[-1]
+            surname = self.surnames[0]
             if len(self.authors) == 2:
-                second = self.authors[1].strip()
-                s2 = second.split(",", 1)[0].strip() if "," in second else second.split()[-1]
-                surname = f"{surname} & {s2}"
+                surname = f"{surname} & {self.surnames[1]}"
             elif len(self.authors) > 2:
                 surname = f"{surname} et al."
         yr = str(self.year) if self.year is not None else "n.d."
@@ -72,6 +100,7 @@ class CollectionEntry:
             "cite_key": self.resolved_key,
             "title": self.title,
             "authors": list(self.authors),
+            "names": list(self.names),
             "year": self.year,
             "venue": self.venue,
             "doi": self.doi,
@@ -87,27 +116,24 @@ class CollectionEntry:
         }
 
     def to_csl(self) -> dict[str, Any]:
-        csl_authors: list[dict[str, str]] = []
-        for name in self.authors:
-            if "," in name:
-                fam, giv = name.split(",", 1)
-                csl_authors.append({"family": fam.strip(), "given": giv.strip()})
-            else:
-                parts = name.split()
-                if len(parts) == 1:
-                    csl_authors.append({"literal": name})
-                else:
-                    csl_authors.append({"family": parts[-1], "given": " ".join(parts[:-1])})
+        names = self.names or tuple(_author_parts(author) for author in self.authors)
         csl: dict[str, Any] = {
             "id": self.resolved_key,
-            "type": "paper-conference" if self.entry_type == "inproceedings" else "article-journal",
+            "type": CSL_TYPES.get(self.entry_type, "document"),
             "title": self.title,
-            "author": csl_authors,
+            "author": [dict(name) for name in names],
         }
         if self.year is not None:
             csl["issued"] = {"date-parts": [[self.year]]}
         if self.venue:
             csl["container-title"] = self.venue
+        for field_name, value in (
+            ("volume", self.volume),
+            ("issue", self.issue),
+            ("page", self.pages),
+        ):
+            if value:
+                csl[field_name] = value
         if self.doi:
             csl["DOI"] = self.doi
         if self.url:
@@ -244,11 +270,8 @@ def resolve_token(token_or_alias: str, collections_map: dict[str, str] | None = 
     return tok, tok
 
 
-def _make_cite_key(authors: tuple[str, ...], year: int | None, title: str) -> str:
-    surname = "ref"
-    if authors:
-        first = authors[0].strip()
-        surname = first.split(",", 1)[0].strip() if "," in first else first.split()[-1]
+def _make_cite_key(surnames: tuple[str, ...], year: int | None, title: str) -> str:
+    surname = surnames[0] if surnames else "ref"
     surname_clean = re.sub(r"[^A-Za-z0-9]", "", surname).lower() or "ref"
     year_part = str(year) if year is not None else "nd"
     word = ""
@@ -260,53 +283,6 @@ def _make_cite_key(authors: tuple[str, ...], year: int | None, title: str) -> st
     return f"{surname_clean}{year_part}{word}"
 
 
-def _extract_authors(raw: Any) -> tuple[str, ...]:
-    if not raw:
-        return ()
-    if isinstance(raw, str):
-        return tuple(p.strip() for p in re.split(r"\s+and\s+|;", raw) if p.strip())
-    if isinstance(raw, list):
-        out: list[str] = []
-        for item in raw:
-            if isinstance(item, str) and item.strip():
-                out.append(item.strip())
-            elif isinstance(item, dict):
-                name = item.get("name") or item.get("full_name") or item.get("literal")
-                if not name:
-                    given = str(item.get("given") or item.get("first") or "").strip()
-                    family = str(item.get("family") or item.get("last") or "").strip()
-                    name = " ".join(p for p in (given, family) if p)
-                if name:
-                    out.append(str(name).strip())
-        return tuple(out)
-    return ()
-
-
-def _extract_tags(raw: Any) -> tuple[str, ...]:
-    if not raw:
-        return ()
-    if isinstance(raw, str):
-        return tuple(t.strip() for t in raw.split(",") if t.strip())
-    if isinstance(raw, list):
-        return tuple(str(t).strip() for t in raw if str(t).strip())
-    return ()
-
-
-def _parse_int_year(value: Any) -> int | None:
-    if isinstance(value, dict):
-        parts = value.get("date-parts")
-        if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
-            return _parse_int_year(parts[0][0])
-        return _parse_int_year(value.get("year"))
-    if isinstance(value, int) and 1000 <= value <= 2999:
-        return value
-    if isinstance(value, str):
-        m = re.search(r"\b(1[89]\d{2}|20\d{2}|21\d{2})\b", value)
-        if m:
-            return int(m.group(1))
-    return None
-
-
 def parse_shared_payload(
     token: str,
     payload: dict[str, Any],
@@ -316,60 +292,21 @@ def parse_shared_payload(
     """Normalize OokCite ``/api/v1/shared/{token}`` JSON into a SharedCollection."""
     name = str(payload.get("name") or payload.get("title") or f"Collection {token}").strip()
     description = str(payload.get("description") or "").strip()
-    raw_entries = payload.get("entries") or payload.get("items") or []
     entries: list[CollectionEntry] = []
-
-    for item in raw_entries:
+    for item in payload.get("entries") or payload.get("items") or []:
         if not isinstance(item, dict):
             continue
+        record = normalize_record(item)
         meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
-
-        def _pick(*keys: str) -> Any:
-            for k in keys:
-                val = item.get(k)
-                if val not in (None, "", []):
-                    return val
-                val = meta.get(k)
-                if val not in (None, "", []):
-                    return val
-            return None
-
-        title = str(_pick("title") or "Untitled").strip()
-        authors = _extract_authors(_pick("authors", "author"))
-        year = _parse_int_year(_pick("year", "published_year", "publication_year"))
-        if year is None:
-            year = _parse_int_year(_pick("date")) or _parse_int_year(_pick("issued"))
-        venue = str(_pick("venue", "journal", "container_title", "booktitle", "publisher") or "").strip()
-        doi = str(_pick("doi") or "").strip()
-        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
-        url = str(_pick("url") or "").strip()
-        oa_pdf_url = str(_pick("oa_pdf_url", "pdf_url", "open_access_url") or "").strip()
-        abstract = str(_pick("abstract") or "").strip()
-        bibtex = str(_pick("bibtex", "raw_bibtex") or "").strip()
-        entry_type = str(_pick("entry_type", "type") or "article").strip().lower()
-        cite_key = str(_pick("cite_key", "citation_key", "key") or "").strip()
-        volume = str(_pick("volume") or "").strip()
-        issue = str(_pick("issue", "number") or "").strip()
-        pages = str(_pick("pages") or "").strip()
-        tags = _extract_tags(_pick("tags", "keywords"))
-
         entries.append(
             CollectionEntry(
-                title=title,
-                authors=authors,
-                year=year,
-                venue=venue,
-                doi=doi,
-                url=url,
-                oa_pdf_url=oa_pdf_url,
-                abstract=abstract,
-                bibtex=bibtex,
-                entry_type=entry_type,
-                cite_key=cite_key,
-                volume=volume,
-                issue=issue,
-                pages=pages,
-                tags=tags,
+                **{
+                    key: tuple(value) if isinstance(value, list) else value
+                    for key, value in record.items()
+                },
+                bibtex=str(
+                    item.get("bibtex") or meta.get("bibtex") or meta.get("raw_bibtex") or ""
+                ).strip(),
             )
         )
 

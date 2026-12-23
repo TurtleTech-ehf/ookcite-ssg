@@ -16,6 +16,6 @@
     "assets/"
   ],
   "scripts": {
-    "test": "node --test test/js-ssg.test.mjs"
+    "test": "node --test test/*.test.mjs"
   }
 }

@@ -184,43 +184,156 @@ function ookcite_wp_enqueue_assets(): void {
 }
 
 /**
+ * Read a scalar API value as trimmed text.
+ *
+ * @param mixed $value Raw value.
+ */
+function ookcite_wp_text( $value ): string {
+	return is_string( $value ) || is_int( $value ) || is_float( $value ) ? trim( (string) $value ) : '';
+}
+
+/**
+ * Split a name written as "Given Family" or "Family, Given".
+ *
+ * @return array<string, string>
+ */
+function ookcite_wp_split_name( string $name ): array {
+	if ( false !== strpos( $name, ',' ) ) {
+		list( $family, $given ) = array_map( 'trim', explode( ',', $name, 2 ) );
+		return '' !== $family && '' !== $given
+			? array(
+				'family' => $family,
+				'given'  => $given,
+			)
+			: array( 'literal' => $name );
+	}
+	$words = preg_split( '/\s+/', $name );
+	if ( ! is_array( $words ) || count( $words ) < 2 ) {
+		return array( 'literal' => $name );
+	}
+	$family = array_pop( $words );
+	return array(
+		'family' => $family,
+		'given'  => implode( ' ', $words ),
+	);
+}
+
+/**
+ * Read one author as the name to display and its parts.
+ *
+ * @param mixed $raw Raw author.
+ * @return array{0: string, 1: array<string, string>}|null
+ */
+function ookcite_wp_read_author( $raw ): ?array {
+	if ( is_array( $raw ) ) {
+		$family = ookcite_wp_text( $raw['family'] ?? $raw['last'] ?? '' );
+		$given  = ookcite_wp_text( $raw['given'] ?? $raw['first'] ?? '' );
+		if ( '' !== $family && '' !== $given ) {
+			return array(
+				$given . ' ' . $family,
+				array(
+					'family' => $family,
+					'given'  => $given,
+				),
+			);
+		}
+		foreach ( array( $family, $given, ookcite_wp_text( $raw['literal'] ?? '' ) ) as $whole ) {
+			if ( '' !== $whole ) {
+				return array( $whole, array( 'literal' => $whole ) );
+			}
+		}
+		$raw = $raw['name'] ?? $raw['full_name'] ?? '';
+	}
+	$name = ookcite_wp_text( $raw );
+	return '' === $name ? null : array( $name, ookcite_wp_split_name( $name ) );
+}
+
+/**
+ * Read a four-digit year from a number, a date string, {"year": …} or {"date-parts": …}.
+ *
+ * @param mixed $value Raw date.
+ */
+function ookcite_wp_read_year( $value ): ?int {
+	if ( is_array( $value ) ) {
+		return ookcite_wp_read_year( $value['date-parts'][0][0] ?? $value['year'] ?? null );
+	}
+	return preg_match( '/(?<!\d)[12]\d{3}(?!\d)/', ookcite_wp_text( $value ), $match ) ? (int) $match[0] : null;
+}
+
+/**
  * Convert an OokCite API entry into the normalized payload expected by ookcite-ssg.js.
+ *
+ * The rules are those of packages/core/python/records.py; tests/shared holds
+ * the records that every plugin has to read the same way.
  *
  * @param array<string, mixed> $entry Raw entry object.
  * @return array<string, mixed>
  */
 function ookcite_wp_normalize_entry( array $entry ): array {
-	$meta    = isset( $entry['metadata'] ) && is_array( $entry['metadata'] ) ? $entry['metadata'] : $entry;
-	$authors = array();
-	if ( isset( $meta['authors'] ) && is_array( $meta['authors'] ) ) {
-		foreach ( $meta['authors'] as $author ) {
-			if ( is_string( $author ) ) {
-				$authors[] = $author;
-			} elseif ( is_array( $author ) ) {
-				$name = trim( (string) ( $author['given'] ?? '' ) . ' ' . (string) ( $author['family'] ?? '' ) );
-				if ( '' === $name && isset( $author['literal'] ) ) {
-					$name = (string) $author['literal'];
-				}
-				if ( '' !== $name ) {
-					$authors[] = $name;
+	$meta = isset( $entry['metadata'] ) && is_array( $entry['metadata'] ) ? $entry['metadata'] : array();
+	$pick = static function ( string ...$keys ) use ( $meta, $entry ) {
+		foreach ( array( $meta, $entry ) as $source ) {
+			foreach ( $keys as $key ) {
+				if ( ! in_array( $source[ $key ] ?? null, array( null, '', array() ), true ) ) {
+					return $source[ $key ];
 				}
 			}
 		}
+		return null;
+	};
+
+	$raw_authors = $pick( 'authors', 'author' ) ?? array();
+	if ( is_string( $raw_authors ) ) {
+		$raw_authors = preg_split( '/\s+and\s+|;/', $raw_authors );
+	} elseif ( is_array( $raw_authors ) && array_keys( $raw_authors ) !== range( 0, count( $raw_authors ) - 1 ) ) {
+		$raw_authors = array( $raw_authors );
 	}
+	$people = array_values( array_filter( array_map( 'ookcite_wp_read_author', is_array( $raw_authors ) ? $raw_authors : array() ) ) );
+
+	// The API writes types outside its own list as {"Other": "Misc"}.
+	$type = $pick( 'entry_type', 'type' );
+	$type = strtolower( ookcite_wp_text( is_array( $type ) ? reset( $type ) : $type ) );
+
+	$tags = ! empty( $entry['tags'] ) ? $entry['tags'] : $pick( 'tags', 'keywords' );
+	if ( is_string( $tags ) ) {
+		$tags = explode( ',', $tags );
+	}
+	$tags = is_array( $tags ) ? array_values( array_filter( array_map( 'ookcite_wp_text', $tags ), 'strlen' ) ) : array();
+
+	$year = null;
+	foreach ( array( 'year', 'published_year', 'publication_year', 'date', 'issued' ) as $key ) {
+		$year = $year ?? ookcite_wp_read_year( $pick( $key ) );
+	}
+	$title = ookcite_wp_text( $pick( 'title' ) );
+
 	return array(
-		'id'           => (string) ( $entry['id'] ?? $meta['id'] ?? '' ),
-		'citation_key' => (string) ( $meta['citation_key'] ?? $entry['citation_key'] ?? '' ),
-		'title'        => (string) ( $meta['title'] ?? 'Untitled' ),
-		'authors'      => $authors,
-		'year'         => isset( $meta['year'] ) && is_numeric( $meta['year'] ) ? (int) $meta['year'] : null,
-		'venue'        => (string) ( $meta['journal'] ?? $meta['container_title'] ?? $meta['publisher'] ?? '' ),
-		'entry_type'   => (string) ( $meta['entry_type'] ?? 'article' ),
-		'doi'          => (string) ( $meta['doi'] ?? '' ),
-		'url'          => (string) ( $meta['url'] ?? '' ),
-		'oa_pdf_url'   => (string) ( $meta['oa_pdf_url'] ?? $meta['pdf_url'] ?? '' ),
-		'tags'         => isset( $entry['tags'] ) && is_array( $entry['tags'] ) ? array_values( $entry['tags'] ) : array(),
-		'abstract'     => (string) ( $meta['abstract'] ?? '' ),
+		'cite_key'   => ookcite_wp_text( $pick( 'cite_key', 'citation_key', 'key' ) ),
+		'title'      => '' !== $title ? $title : 'Untitled',
+		'authors'    => array_column( $people, 0 ),
+		'names'      => array_column( $people, 1 ),
+		'year'       => $year,
+		'venue'      => ookcite_wp_text( $pick( 'venue', 'journal', 'container_title', 'container-title', 'booktitle', 'institution', 'school', 'publisher' ) ),
+		'doi'        => (string) preg_replace( '#^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)#i', '', ookcite_wp_text( $pick( 'doi' ) ) ),
+		'url'        => ookcite_wp_text( $pick( 'url' ) ),
+		'oa_pdf_url' => ookcite_wp_text( $pick( 'oa_pdf_url', 'pdf_url', 'open_access_url' ) ),
+		'abstract'   => ookcite_wp_text( $pick( 'abstract', 'abstract_text' ) ),
+		'entry_type' => '' !== $type ? $type : 'article',
+		'volume'     => ookcite_wp_text( $pick( 'volume' ) ),
+		'issue'      => ookcite_wp_text( $pick( 'issue', 'number' ) ),
+		'pages'      => ookcite_wp_text( $pick( 'pages' ) ),
+		'tags'       => $tags,
 	);
+}
+
+/**
+ * Normalize every entry of a shared collection payload.
+ *
+ * @param array<string, mixed> $payload Decoded API answer.
+ * @return array<int, array<string, mixed>>
+ */
+function ookcite_wp_normalize_entries( array $payload ): array {
+	$raw = $payload['entries'] ?? $payload['items'] ?? array();
+	return array_map( 'ookcite_wp_normalize_entry', array_values( array_filter( is_array( $raw ) ? $raw : array(), 'is_array' ) ) );
 }
 
 /**
@@ -311,12 +424,7 @@ function ookcite_wp_render_collection( array $atts ): string {
 		if ( '' === $title && ! empty( $data['name'] ) ) {
 			$title = (string) $data['name'];
 		}
-		$raw_entries = isset( $data['entries'] ) && is_array( $data['entries'] ) ? $data['entries'] : array();
-		foreach ( $raw_entries as $raw ) {
-			if ( is_array( $raw ) ) {
-				$entries[] = ookcite_wp_normalize_entry( $raw );
-			}
-		}
+		$entries = ookcite_wp_normalize_entries( $data );
 	}
 
 	// Optional server-side pre-filters.

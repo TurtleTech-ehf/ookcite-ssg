@@ -1,0 +1,89 @@
+{{- /*
+  Normalize the entries of a shared collection. The rules are those of
+  packages/core/python/records.py; tests/shared holds the records that every
+  plugin has to read the same way.
+*/ -}}
+{{- $out := slice -}}
+{{- $raw := slice -}}
+{{- if reflect.IsMap . -}}
+  {{- $raw = or .entries .items slice -}}
+{{- end -}}
+{{- range $item := $raw -}}
+  {{- if reflect.IsMap $item -}}
+    {{- $meta := dict -}}
+    {{- if reflect.IsMap $item.metadata -}}{{- $meta = $item.metadata -}}{{- end -}}
+    {{- $text := dict -}}
+    {{- range $name, $keys := dict
+      "cite_key" (slice "cite_key" "citation_key" "key")
+      "title" (slice "title")
+      "venue" (slice "venue" "journal" "container_title" "container-title" "booktitle" "institution" "school" "publisher")
+      "doi" (slice "doi")
+      "url" (slice "url")
+      "oa_pdf_url" (slice "oa_pdf_url" "pdf_url" "open_access_url")
+      "abstract" (slice "abstract" "abstract_text")
+      "volume" (slice "volume")
+      "issue" (slice "issue" "number")
+      "pages" (slice "pages")
+    -}}
+      {{- $value := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" $keys) -}}
+      {{- $text = merge $text (dict $name (partial "ookcite/text.html" $value)) -}}
+    {{- end -}}
+
+    {{- $rawAuthors := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" (slice "authors" "author")) | default slice -}}
+    {{- if reflect.IsMap $rawAuthors -}}
+      {{- $rawAuthors = slice $rawAuthors -}}
+    {{- else if not (reflect.IsSlice $rawAuthors) -}}
+      {{- $rawAuthors = split (replaceRE `\s+and\s+` ";" $rawAuthors) ";" -}}
+    {{- end -}}
+    {{- $authors := slice -}}
+    {{- $names := slice -}}
+    {{- range $rawAuthors -}}
+      {{- if . -}}
+        {{- with partial "ookcite/author.html" . -}}
+          {{- $authors = $authors | append .name -}}
+          {{- $names = $names | append (slice .parts) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $year := 0 -}}
+    {{- range $key := slice "year" "published_year" "publication_year" "date" "issued" -}}
+      {{- if not $year -}}
+        {{- $value := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" (slice $key)) -}}
+        {{- if reflect.IsMap $value -}}
+          {{- $parts := index $value "date-parts" -}}
+          {{- if $parts -}}{{- $value = index $parts 0 0 -}}{{- else -}}{{- $value = $value.year -}}{{- end -}}
+        {{- end -}}
+        {{- range findRESubmatch `(?:^|\D)([12]\d{3})(?:\D|$)` (partial "ookcite/text.html" $value) 1 -}}
+          {{- $year = int (index . 1) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- /* The API writes types outside its own list as {"Other": "Misc"}. */ -}}
+    {{- $type := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" (slice "entry_type" "type")) -}}
+    {{- if reflect.IsMap $type -}}
+      {{- range $type -}}{{- $type = . -}}{{- end -}}
+    {{- end -}}
+    {{- $type = partial "ookcite/text.html" $type | lower | default "article" -}}
+
+    {{- $rawTags := or $item.tags (partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" (slice "tags" "keywords"))) slice -}}
+    {{- if not (reflect.IsSlice $rawTags) -}}{{- $rawTags = split $rawTags "," -}}{{- end -}}
+    {{- $tags := slice -}}
+    {{- range $rawTags -}}
+      {{- with partial "ookcite/text.html" . -}}{{- $tags = $tags | append . -}}{{- end -}}
+    {{- end -}}
+
+    {{- $yearOrNull := cond (gt $year 0) $year nil -}}
+    {{- $out = $out | append (slice (merge $text (dict
+      "title" ($text.title | default "Untitled")
+      "doi" (replaceRE `(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)` "" $text.doi)
+      "authors" $authors
+      "names" $names
+      "year" $yearOrNull
+      "entry_type" $type
+      "tags" $tags
+    ))) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

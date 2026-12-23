@@ -10,45 +10,123 @@
       .replace(/"/g, "&quot;");
   }
 
+  function text(value) {
+    return value == null || typeof value === "object" || typeof value === "boolean" ? "" : String(value).trim();
+  }
+
+  // A name written as "Given Family" or "Family, Given".
+  function splitName(name) {
+    var comma = name.indexOf(",");
+    if (comma !== -1) {
+      var family = name.slice(0, comma).trim();
+      var given = name.slice(comma + 1).trim();
+      return family && given ? { family: family, given: given } : { literal: name };
+    }
+    var words = name.split(/\s+/);
+    return words.length > 1 ? { family: words.pop(), given: words.join(" ") } : { literal: name };
+  }
+
+  function readAuthor(raw) {
+    if (raw && typeof raw === "object") {
+      var family = text(raw.family || raw.last);
+      var given = text(raw.given || raw.first);
+      if (family && given) return { name: given + " " + family, parts: { family: family, given: given } };
+      var whole = family || given || text(raw.literal);
+      if (whole) return { name: whole, parts: { literal: whole } };
+      raw = raw.name || raw.full_name;
+    }
+    var name = text(raw);
+    return name ? { name: name, parts: splitName(name) } : null;
+  }
+
+  function readYear(value) {
+    if (value && typeof value === "object") {
+      var parts = value["date-parts"];
+      return readYear(Array.isArray(parts) && Array.isArray(parts[0]) && parts[0].length ? parts[0][0] : text(value.year));
+    }
+    var match = text(value).match(/(?:^|\D)([12]\d{3})(?!\d)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function isEmpty(value) {
+    return value == null || value === "" || (typeof value === "object" && !Object.keys(value).length);
+  }
+
+  // The rules are those of packages/core/python/records.py; tests/shared holds
+  // the records that every plugin has to read the same way.
   function normalizeEntry(item) {
-    var record = item.metadata && typeof item.metadata === "object" ? item.metadata : item;
-    var date = record.date || record.issued || {};
-    var parts = date["date-parts"];
-    var year = record.year || record.published_year || record.publication_year ||
-      date.year || (parts && parts[0] && parts[0][0]) || date;
-    var match = String(year).match(/^([12]\d{3})(?:-|$)/);
-    var authors = record.authors || record.author || [];
+    var meta = item.metadata && typeof item.metadata === "object" ? item.metadata : {};
+    function pick() {
+      for (var s = 0; s < 2; s++) {
+        var source = s ? item : meta;
+        for (var k = 0; k < arguments.length; k++) {
+          if (!isEmpty(source[arguments[k]])) return source[arguments[k]];
+        }
+      }
+      return null;
+    }
+
+    var authors = pick("authors", "author") || [];
+    if (typeof authors === "string") authors = authors.split(/\s+and\s+|;/);
     if (!Array.isArray(authors)) authors = [authors];
-    return Object.assign({}, record, {
-      cite_key: record.cite_key || record.citation_key || record.key || "",
-      authors: authors.map(function (author) {
-        if (typeof author === "string") return author;
-        if (!author) return "";
-        return author.literal || author.name ||
-          [author.given || author.first, author.family || author.last].filter(Boolean).join(" ");
-      }).filter(Boolean),
-      year: match ? Number(match[1]) : null,
-      venue: record.venue || record.journal || record.booktitle || "",
-      tags: item.tags || record.tags || [],
+    authors = authors.map(readAuthor).filter(Boolean);
+    // A record that went through here before keeps the names it was given.
+    var names = !item.metadata && Array.isArray(item.names) && item.names.length === authors.length
+      ? item.names
+      : authors.map(function (author) { return author.parts; });
+
+    // The API writes types outside its own list as {"Other": "Misc"}.
+    var type = pick("entry_type", "type");
+    if (type && typeof type === "object") type = type[Object.keys(type)[0]];
+
+    var tags = isEmpty(item.tags) ? pick("tags", "keywords") || [] : item.tags;
+    if (typeof tags === "string") tags = tags.split(",");
+
+    return {
+      cite_key: text(pick("cite_key", "citation_key", "key")),
+      title: text(pick("title")) || "Untitled",
+      authors: authors.map(function (author) { return author.name; }),
+      names: names,
+      year: readYear(pick("year")) || readYear(pick("published_year")) || readYear(pick("publication_year")) ||
+        readYear(pick("date")) || readYear(pick("issued")),
+      venue: text(pick("venue", "journal", "container_title", "container-title", "booktitle", "institution", "school", "publisher")),
+      doi: text(pick("doi")).replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, ""),
+      url: text(pick("url")),
+      oa_pdf_url: text(pick("oa_pdf_url", "pdf_url", "open_access_url")),
+      abstract: text(pick("abstract", "abstract_text")),
+      entry_type: text(type).toLowerCase() || "article",
+      volume: text(pick("volume")),
+      issue: text(pick("issue", "number")),
+      pages: text(pick("pages")),
+      tags: Array.isArray(tags) ? tags.map(text).filter(Boolean) : [],
+    };
+  }
+
+  function normalizeEntries(payload) {
+    var raw = payload && (payload.entries || payload.items);
+    return (Array.isArray(raw) ? raw : [])
+      .filter(function (item) { return item && typeof item === "object" && !Array.isArray(item); })
+      .map(normalizeEntry);
+  }
+
+  function entryNames(entry) {
+    if (Array.isArray(entry.names)) return entry.names;
+    return (Array.isArray(entry.authors) ? entry.authors : []).map(readAuthor).filter(Boolean).map(function (author) {
+      return author.parts;
     });
   }
 
   function makeCiteKey(entry) {
     if (entry.cite_key) return String(entry.cite_key).trim();
-    var authors = Array.isArray(entry.authors) ? entry.authors : [];
-    var surname = "ref";
-    if (authors.length) {
-      var first = String(authors[0] || "").trim();
-      surname = first.indexOf(",") !== -1 ? first.split(",")[0].trim() : first.split(/\s+/).pop();
-    }
-    surname = String(surname || "ref").replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "ref";
+    var first = entryNames(entry)[0] || {};
+    var surname = String(first.family || first.literal || "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() || "ref";
     var year = entry.year ? String(entry.year) : "nd";
     var words = String(entry.title || "").match(/[A-Za-z0-9]+/g) || [];
-    var stop = { a: 1, an: 1, the: 1, on: 1, of: 1, in: 1, for: 1, and: 1, to: 1, with: 1 };
+    var stop = ["a", "an", "the", "on", "of", "in", "for", "and", "to", "with"];
     var word = "";
     for (var i = 0; i < words.length; i++) {
       var low = words[i].toLowerCase();
-      if (!stop[low]) {
+      if (stop.indexOf(low) === -1) {
         word = low;
         break;
       }
@@ -89,7 +167,7 @@
 
   function bibType(value) {
     var etype = String(value || "").trim().toLowerCase();
-    return BIB_TYPES[etype] ? etype : "misc";
+    return lookup(BIB_TYPES, etype) ? etype : "misc";
   }
 
   function safeHttpUrl(value) {
@@ -133,25 +211,43 @@
     return lines.join("\n");
   }
 
+  // Entry types of the API and of BibTeX, as CSL 1.0.2 names them.
+  var CSL_TYPES = {
+    article: "article-journal",
+    book: "book",
+    booklet: "pamphlet",
+    conference: "paper-conference",
+    inbook: "chapter",
+    incollection: "chapter",
+    inproceedings: "paper-conference",
+    manual: "report",
+    mastersthesis: "thesis",
+    patent: "patent",
+    phdthesis: "thesis",
+    proceedings: "book",
+    report: "report",
+    software: "software",
+    techreport: "report",
+    thesis: "thesis",
+    unpublished: "manuscript",
+  };
+
+  function lookup(table, key) {
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  }
+
   function entryToCsl(entry) {
-    var authors = (Array.isArray(entry.authors) ? entry.authors : []).map(function (name) {
-      var s = String(name || "").trim();
-      if (s.indexOf(",") !== -1) {
-        var parts = s.split(",");
-        return { family: parts[0].trim(), given: parts.slice(1).join(",").trim() };
-      }
-      var tokens = s.split(/\s+/);
-      if (tokens.length === 1) return { literal: s };
-      return { family: tokens.pop(), given: tokens.join(" ") };
-    });
     var csl = {
       id: makeCiteKey(entry),
-      type: (entry.entry_type === "inproceedings" ? "paper-conference" : "article-journal"),
+      type: lookup(CSL_TYPES, String(entry.entry_type || "article").toLowerCase()) || "document",
       title: entry.title || "Untitled",
-      author: authors,
+      author: entryNames(entry),
     };
     if (entry.year) csl.issued = { "date-parts": [[Number(entry.year)]] };
     if (entry.venue || entry.journal) csl["container-title"] = entry.venue || entry.journal;
+    if (entry.volume) csl.volume = entry.volume;
+    if (entry.issue) csl.issue = entry.issue;
+    if (entry.pages) csl.page = entry.pages;
     if (entry.doi) csl.DOI = entry.doi;
     if (entry.url) csl.URL = entry.url;
     return csl;
@@ -236,6 +332,7 @@
   var api = {
     escHtml: escHtml,
     normalizeEntry: normalizeEntry,
+    normalizeEntries: normalizeEntries,
     makeCiteKey: makeCiteKey,
     entryToBibtex: entryToBibtex,
     entryToCsl: entryToCsl,
@@ -375,10 +472,10 @@
     var selectedKeys = new Set();
 
     // Compute facet counts
-    var yearCounts = {};
-    var venueCounts = {};
-    var tagCounts = {};
-    var typeCounts = {};
+    var yearCounts = Object.create(null);
+    var venueCounts = Object.create(null);
+    var tagCounts = Object.create(null);
+    var typeCounts = Object.create(null);
     var oaCount = 0;
 
     entries.forEach(function (e) {

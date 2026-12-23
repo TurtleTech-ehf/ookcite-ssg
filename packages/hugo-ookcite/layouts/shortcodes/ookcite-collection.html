@@ -19,7 +19,7 @@
 {{- with try (resources.GetRemote $jsonUrl (dict "headers" (dict "Accept" "application/json"))) -}}
   {{- with .Value -}}
     {{- $data = .Content | transform.Unmarshal -}}
-    {{- $entries = index $data "entries" | default (index $data "items") | default slice -}}
+    {{- $entries = partial "ookcite/entries.html" $data -}}
   {{- end -}}
 {{- end -}}
 
@@ -75,8 +75,8 @@
           {{- range $entries -}}
           <li class="ook-entry">
             <div class="ook-entry-main">
-              <span class="ook-entry-title">{{ .title | default "Untitled" }}</span>
-              {{- with .authors }}<div class="ook-authors">{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}</div>{{ end }}
+              <span class="ook-entry-title">{{ .title }}</span>
+              {{- with .authors }}<div class="ook-authors">{{ delimit (first 6 .) ", " }}</div>{{ end }}
             </div>
           </li>
           {{- end -}}

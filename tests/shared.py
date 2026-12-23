@@ -1,0 +1,84 @@
+"""The records every generator has to read the same way.
+
+``shared/collections`` holds answers of the public API as they came
+(``antics``), a selection of entries from three more collections that covers
+every record shape seen there (``mixed``), and shapes that only older caches
+or other sources have (``shapes``). ``shared/expected`` holds what a plugin has
+to make of them.
+"""
+
+from __future__ import annotations
+
+import json
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[1]
+SHARED = REPO / "tests" / "shared"
+COLLECTIONS = ("antics", "mixed", "shapes")
+
+
+def load_payload(name: str) -> dict[str, Any]:
+    return json.loads((SHARED / "collections" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def load_expected(name: str) -> list[dict[str, Any]]:
+    return json.loads((SHARED / "expected" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+class _Page(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[str] = []
+        self.data: list[str] = []
+        self.titles: list[str] = []
+        self.authors: list[str] = []
+        self._sink: list[str] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        classes = (values.get("class") or "").split()
+        if "data-ook-data" in values:
+            self._sink = self.data
+        elif "ook-entry-title" in classes:
+            self._sink = self.titles
+        elif "ook-authors" in classes:
+            self._sink = self.authors
+        else:
+            return
+        self._sink.append("")
+
+    def handle_endtag(self, tag: str) -> None:
+        self._sink = None
+
+    def handle_data(self, data: str) -> None:
+        if self._sink is not None:
+            self._sink[-1] += data
+
+
+def parse_page(html: str) -> _Page:
+    page = _Page()
+    page.feed(html)
+    page.close()
+    return page
+
+
+def page_data(html: str) -> list[dict[str, Any]]:
+    """Records in the ``<script data-ook-data>`` element of a page."""
+    (raw,) = parse_page(html).data
+    return json.loads(raw)
+
+
+def assert_reads_like(
+    html: str, records: list[dict[str, Any]], expected: list[dict[str, Any]]
+) -> None:
+    """Compare the script data and the prerendered list with the expected records."""
+    assert len(records) == len(expected)
+    for record, wanted in zip(records, expected, strict=True):
+        assert {key: record.get(key) for key in wanted} == wanted
+    page = parse_page(html)
+    assert sorted(page.titles) == sorted(entry["title"] for entry in expected)
+    wanted_authors = [", ".join(entry["authors"][:6]) for entry in expected if entry["authors"]]
+    shown = [line.removesuffix(" et al.") for line in page.authors if line]
+    assert sorted(shown) == sorted(wanted_authors)

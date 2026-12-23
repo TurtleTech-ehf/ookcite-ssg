@@ -1,3 +1,4 @@
+import "../assets/ookcite-ssg.js";
 import { DEFAULT_API_BASE, DEFAULT_APP_BASE } from "./client.mjs";
 
 export function esc(val) {
@@ -9,37 +10,7 @@ export function esc(val) {
 }
 
 export function normalizeEntries(payload) {
-  const raw = payload?.entries || payload?.items || [];
-  return raw
-    .filter((it) => it && typeof it === "object")
-    .map((it) => {
-      const authors = Array.isArray(it.authors)
-        ? it.authors
-            .map((a) =>
-              typeof a === "string"
-                ? a
-                : a?.name || [a?.given, a?.family].filter(Boolean).join(" ")
-            )
-            .filter(Boolean)
-        : [];
-      const doi = String(it.doi || "")
-        .trim()
-        .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
-      return {
-        cite_key: it.cite_key || it.key || "",
-        title: it.title || "Untitled",
-        authors,
-        year: it.year || it.published_year || null,
-        venue: it.venue || it.journal || "",
-        doi,
-        url: it.url || "",
-        oa_pdf_url: it.oa_pdf_url || it.pdf_url || "",
-        abstract: it.abstract || "",
-        bibtex: it.bibtex || "",
-        entry_type: String(it.entry_type || "article").toLowerCase(),
-        tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
-      };
-    });
+  return globalThis.OokCiteSSG.normalizeEntries(payload);
 }
 
 export function renderCollectionHtml({

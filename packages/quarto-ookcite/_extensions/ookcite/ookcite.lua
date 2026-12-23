@@ -44,6 +44,164 @@ local function fetch_url(url)
   return nil
 end
 
+-- Entries of the public API. The rules are those of
+-- packages/core/python/records.py; tests/shared holds the records that every
+-- plugin has to read the same way.
+local VENUE_KEYS = {
+  "venue", "journal", "container_title", "container-title", "booktitle", "institution", "school", "publisher",
+}
+
+local function text(value)
+  if type(value) == "number" then
+    return string.format("%.14g", value)
+  end
+  return type(value) == "string" and value:match("^%s*(.-)%s*$") or ""
+end
+
+local function split(value, separators)
+  local parts = {}
+  for _, separator in ipairs(separators) do
+    value = value:gsub(separator, "\0")
+  end
+  for part in (value .. "\0"):gmatch("(.-)%z") do
+    parts[#parts + 1] = part
+  end
+  return parts
+end
+
+local function split_name(name)
+  local family, given = name:match("^%s*([^,]-)%s*,%s*(.-)%s*$")
+  if not family then
+    given, family = name:match("^(.-)%s+(%S+)$")
+  end
+  if family and given and family ~= "" and given ~= "" then
+    return { family = family, given = (given:gsub("%s+", " ")) }
+  end
+  return { literal = name }
+end
+
+local function read_author(raw)
+  if type(raw) == "table" then
+    local family, given = text(raw.family or raw.last), text(raw.given or raw.first)
+    if family ~= "" and given ~= "" then
+      return given .. " " .. family, { family = family, given = given }
+    end
+    for _, whole in ipairs({ family, given, text(raw.literal) }) do
+      if whole ~= "" then
+        return whole, { literal = whole }
+      end
+    end
+    raw = raw.name or raw.full_name
+  end
+  local name = text(raw)
+  if name ~= "" then
+    return name, split_name(name)
+  end
+end
+
+local function read_year(value)
+  if type(value) == "table" then
+    local parts = value["date-parts"]
+    if type(parts) == "table" and type(parts[1]) == "table" and parts[1][1] then
+      return read_year(parts[1][1])
+    end
+    value = value.year
+  end
+  return tonumber((" " .. text(value) .. " "):match("%D([12]%d%d%d)%D"))
+end
+
+local function is_blank(value)
+  -- JSON null decodes to a userdata value.
+  return value == nil or value == "" or type(value) == "userdata" or (type(value) == "table" and next(value) == nil)
+end
+
+local function normalize_entry(item)
+  local meta = type(item.metadata) == "table" and item.metadata or {}
+  local function pick(keys)
+    for _, source in ipairs({ meta, item }) do
+      for _, key in ipairs(keys) do
+        if not is_blank(source[key]) then
+          return source[key]
+        end
+      end
+    end
+  end
+
+  local raw_authors = pick({ "authors", "author" }) or {}
+  if type(raw_authors) == "string" then
+    raw_authors = split(raw_authors, { "%s+and%s+", ";" })
+  elseif raw_authors[1] == nil and next(raw_authors) ~= nil then
+    raw_authors = { raw_authors }
+  end
+  local authors, names = {}, {}
+  for _, raw in ipairs(raw_authors) do
+    local name, parts = read_author(raw)
+    if name then
+      authors[#authors + 1] = name
+      names[#names + 1] = parts
+    end
+  end
+
+  -- The API writes types outside its own list as {"Other": "Misc"}.
+  local entry_type = pick({ "entry_type", "type" })
+  if type(entry_type) == "table" then
+    entry_type = select(2, next(entry_type))
+  end
+  entry_type = text(entry_type):lower()
+
+  local raw_tags = is_blank(item.tags) and pick({ "tags", "keywords" }) or item.tags
+  if type(raw_tags) == "string" then
+    raw_tags = split(raw_tags, { "," })
+  end
+  local tags = {}
+  for _, tag in ipairs(type(raw_tags) == "table" and raw_tags or {}) do
+    if text(tag) ~= "" then
+      tags[#tags + 1] = text(tag)
+    end
+  end
+
+  local year
+  for _, key in ipairs({ "year", "published_year", "publication_year", "date", "issued" }) do
+    year = year or read_year(pick({ key }))
+  end
+  local title = text(pick({ "title" }))
+  local doi = text(pick({ "doi" }))
+  local lower = doi:lower()
+  local _, prefix = lower:find("^https?://d?x?%.?doi%.org/")
+  if not prefix then
+    _, prefix = lower:find("^doi:%s*")
+  end
+
+  return {
+    cite_key = text(pick({ "cite_key", "citation_key", "key" })),
+    title = title ~= "" and title or "Untitled",
+    authors = authors,
+    names = names,
+    year = year,
+    venue = text(pick(VENUE_KEYS)),
+    doi = doi:sub((prefix or 0) + 1),
+    url = text(pick({ "url" })),
+    oa_pdf_url = text(pick({ "oa_pdf_url", "pdf_url", "open_access_url" })),
+    abstract = text(pick({ "abstract", "abstract_text" })),
+    entry_type = entry_type ~= "" and entry_type or "article",
+    volume = text(pick({ "volume" })),
+    issue = text(pick({ "issue", "number" })),
+    pages = text(pick({ "pages" })),
+    tags = tags,
+  }
+end
+
+local function normalize_entries(payload)
+  local out = {}
+  local raw = type(payload) == "table" and (payload.entries or payload.items)
+  for _, item in ipairs(type(raw) == "table" and raw or {}) do
+    if type(item) == "table" then
+      out[#out + 1] = normalize_entry(item)
+    end
+  end
+  return out
+end
+
 local function render_collection_html(token, kwargs)
   local api_base = (kwargs["api-base"] and pandoc.utils.stringify(kwargs["api-base"])) or DEFAULT_API_BASE
   local app_base = (kwargs["app-base"] and pandoc.utils.stringify(kwargs["app-base"])) or DEFAULT_APP_BASE
@@ -65,12 +223,14 @@ local function render_collection_html(token, kwargs)
       if decoded.name and (not kwargs["title"]) then
         title = tostring(decoded.name)
       end
-      local entries = decoded.entries or decoded.items or {}
+      local entries = normalize_entries(decoded)
       if #entries > 0 then
         count_html = '<span class="ook-count">' .. tostring(#entries) .. '</span>'
         local items = {}
         for _, e in ipairs(entries) do
-          items[#items + 1] = '<li class="ook-entry"><div class="ook-entry-main"><span class="ook-entry-title">' .. esc_html(e.title or "Untitled") .. '</span></div></li>'
+          items[#items + 1] = '<li class="ook-entry"><div class="ook-entry-main"><span class="ook-entry-title">' .. esc_html(e.title) .. '</span>'
+            .. (#e.authors > 0 and '<div class="ook-authors">' .. esc_html(table.concat(e.authors, ", ", 1, math.min(#e.authors, 6))) .. '</div>' or '')
+            .. '</div></li>'
         end
         body_html = '<ul class="ook-list">' .. table.concat(items) .. '</ul>'
         data_script = '<script type="application/json" data-ook-data="1">' .. pandoc.json.encode(entries):gsub("</", "<\\/") .. '</script>'
