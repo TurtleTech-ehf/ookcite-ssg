@@ -42,10 +42,13 @@ function ookcite_wp_get_settings(): array {
 }
 
 /**
- * Resolve either a named alias (configured in Settings -> OokCite) or a raw share token.
+ * Resolve a named alias (configured in Settings -> OokCite), a share link or a raw share token.
  */
 function ookcite_wp_resolve_token( string $token_or_alias ): string {
-	$key      = trim( $token_or_alias );
+	$key = trim( $token_or_alias );
+	if ( preg_match( '#/shared/([A-Za-z0-9_-]+)#', $key, $match ) ) {
+		return $match[1];
+	}
 	$settings = ookcite_wp_get_settings();
 	if ( isset( $settings['collections'][ $key ] ) && is_string( $settings['collections'][ $key ] ) ) {
 		$resolved = trim( $settings['collections'][ $key ] );
@@ -61,6 +64,42 @@ function ookcite_wp_resolve_token( string $token_or_alias ): string {
  */
 function ookcite_wp_is_valid_token( string $token ): bool {
 	return (bool) preg_match( '/^[A-Za-z0-9_-]{4,128}$/', $token );
+}
+
+/**
+ * Read a path of the OokCite API.
+ *
+ * After a failure the API is left alone for a minute. Without that every page
+ * view would wait for the timeout while the API cannot be reached.
+ */
+function ookcite_wp_fetch( string $path, string $accept ): ?string {
+	if ( ! function_exists( 'wp_remote_get' ) ) {
+		return null;
+	}
+	$settings = ookcite_wp_get_settings();
+	$url      = rtrim( (string) $settings['api_base'], '/' ) . $path;
+	$down_key = 'ookcite_down_' . md5( $url );
+	if ( function_exists( 'get_transient' ) && get_transient( $down_key ) ) {
+		return null;
+	}
+	$response = wp_remote_get(
+		$url,
+		array(
+			'timeout' => 10,
+			'headers' => array( 'Accept' => $accept ),
+		)
+	);
+	$failed   = function_exists( 'is_wp_error' ) && is_wp_error( $response );
+	$status   = ! $failed && function_exists( 'wp_remote_retrieve_response_code' )
+		? (int) wp_remote_retrieve_response_code( $response )
+		: 0;
+	if ( 200 !== $status ) {
+		if ( function_exists( 'set_transient' ) ) {
+			set_transient( $down_key, 1, 60 );
+		}
+		return null;
+	}
+	return function_exists( 'wp_remote_retrieve_body' ) ? (string) wp_remote_retrieve_body( $response ) : '';
 }
 
 /**
@@ -80,38 +119,14 @@ function ookcite_wp_fetch_collection( string $token ): ?array {
 		}
 	}
 
-	$settings = ookcite_wp_get_settings();
-	$api_base = rtrim( (string) $settings['api_base'], '/' );
-	$url      = $api_base . '/api/v1/shared/' . rawurlencode( $token );
-
-	if ( ! function_exists( 'wp_remote_get' ) ) {
-		return null;
-	}
-	$response = wp_remote_get(
-		$url,
-		array(
-			'timeout' => 10,
-			'headers' => array( 'Accept' => 'application/json' ),
-		)
-	);
-	if ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) {
-		return null;
-	}
-	$status = function_exists( 'wp_remote_retrieve_response_code' )
-		? (int) wp_remote_retrieve_response_code( $response )
-		: 0;
-	if ( 200 !== $status ) {
-		return null;
-	}
-	$body = function_exists( 'wp_remote_retrieve_body' )
-		? (string) wp_remote_retrieve_body( $response )
-		: '';
-	$data = json_decode( $body, true );
+	$body = ookcite_wp_fetch( '/api/v1/shared/' . rawurlencode( $token ), 'application/json' );
+	$data = null !== $body ? json_decode( $body, true ) : null;
 	if ( ! is_array( $data ) ) {
 		return null;
 	}
 
-	$ttl = max( 60, (int) $settings['cache_ttl'] );
+	$settings = ookcite_wp_get_settings();
+	$ttl      = max( 60, (int) $settings['cache_ttl'] );
 	if ( function_exists( 'set_transient' ) ) {
 		set_transient( $cache_key, $data, $ttl );
 	}
@@ -133,28 +148,13 @@ function ookcite_wp_fetch_bibtex( string $token ): ?string {
 		}
 	}
 
+	$bib = ookcite_wp_fetch( '/api/v1/shared/' . rawurlencode( $token ) . '/export.bib', 'application/x-bibtex, text/plain' );
+	if ( null === $bib ) {
+		return null;
+	}
+
 	$settings = ookcite_wp_get_settings();
-	$api_base = rtrim( (string) $settings['api_base'], '/' );
-	$url      = $api_base . '/api/v1/shared/' . rawurlencode( $token ) . '/export.bib';
-
-	if ( ! function_exists( 'wp_remote_get' ) ) {
-		return null;
-	}
-	$response = wp_remote_get( $url, array( 'timeout' => 10 ) );
-	if ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) {
-		return null;
-	}
-	$status = function_exists( 'wp_remote_retrieve_response_code' )
-		? (int) wp_remote_retrieve_response_code( $response )
-		: 0;
-	if ( 200 !== $status ) {
-		return null;
-	}
-	$bib = function_exists( 'wp_remote_retrieve_body' )
-		? (string) wp_remote_retrieve_body( $response )
-		: '';
-
-	$ttl = max( 60, (int) $settings['cache_ttl'] );
+	$ttl      = max( 60, (int) $settings['cache_ttl'] );
 	if ( function_exists( 'set_transient' ) ) {
 		set_transient( $cache_key, $bib, $ttl );
 	}
@@ -462,7 +462,8 @@ function ookcite_wp_render_collection( array $atts ): string {
 			)
 		);
 	}
-	if ( 'true' === strtolower( (string) $atts['oa_only'] ) || true === $atts['oa_only'] ) {
+	$oa_only = true === $atts['oa_only'] || 'true' === strtolower( (string) $atts['oa_only'] );
+	if ( $oa_only ) {
 		$entries = array_values(
 			array_filter(
 				$entries,
@@ -485,22 +486,7 @@ function ookcite_wp_render_collection( array $atts ): string {
 		? esc_url( $s )
 		: htmlspecialchars( $s, ENT_QUOTES, 'UTF-8' );
 
-	$payload = array(
-		'token'      => $token,
-		'title'      => $title,
-		'groupBy'    => (string) $atts['group'],
-		'facets'     => 'false' !== strtolower( (string) $atts['facets'] ),
-		'theme'      => (string) $atts['theme'],
-		'shareUrl'   => $share,
-		'bibtexUrl'  => $bib_url,
-		'entries'    => $entries,
-	);
-	$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
-	$json  = function_exists( 'wp_json_encode' )
-		? wp_json_encode( $payload, $flags )
-		: json_encode( $payload, $flags );
-
-	// Prerendered crawlable fallback HTML (upgraded in-place by ookcite-ssg.js).
+	// Prerendered crawlable list, replaced by the faceted list of ookcite-ssg.js.
 	$items_html = '';
 	foreach ( $entries as $item ) {
 		$href = '';
@@ -509,34 +495,67 @@ function ookcite_wp_render_collection( array $atts ): string {
 		} elseif ( preg_match( '#^https?://#i', $item['url'] ) ) {
 			$href = $item['url'];
 		}
-		$title_html = '' !== $href
-			? '<a href="' . $esc_url( $href ) . '" rel="noopener noreferrer">' . $esc_html( $item['title'] ) . '</a>'
-			: $esc_html( $item['title'] );
-		$meta_parts = array_filter(
-			array(
-				implode( ', ', $item['authors'] ),
-				$item['venue'],
-				null !== $item['year'] ? (string) $item['year'] : '',
-			)
-		);
-		$items_html .= '<li class="ookcite-ssg-fallback-item"><strong>' . $title_html . '</strong>'
-			. ( ! empty( $meta_parts ) ? ' — ' . $esc_html( implode( ' · ', $meta_parts ) ) : '' )
-			. '</li>';
+		$title_html  = '' !== $href
+			? '<a class="ook-entry-title" href="' . $esc_url( $href ) . '" rel="noopener noreferrer">' . $esc_html( $item['title'] ) . '</a>'
+			: '<span class="ook-entry-title">' . $esc_html( $item['title'] ) . '</span>';
+		$authors     = implode( ', ', array_slice( $item['authors'], 0, 6 ) ) . ( count( $item['authors'] ) > 6 ? ' et al.' : '' );
+		$meta        = implode( ' · ', array_filter( array( $item['venue'], (string) $item['year'] ) ) );
+		$items_html .= '<li class="ook-entry"><div class="ook-entry-main">' . $title_html
+			. ( '' !== $authors ? '<div class="ook-authors">' . $esc_html( $authors ) . '</div>' : '' )
+			. ( '' !== $meta ? '<div class="ook-meta">' . $esc_html( $meta ) . '</div>' : '' )
+			. '</div></li>';
 	}
 
-	$heading = '' !== $title ? '<h3 class="ookcite-ssg-title">' . $esc_html( $title ) . '</h3>' : '';
-	$jsonld  = ( 'false' !== strtolower( (string) $atts['jsonld'] ) )
+	$filtered = '' !== $filter_year || '' !== $filter_tag || $oa_only;
+	if ( '' !== $items_html ) {
+		$body = '<ul class="ook-list">' . $items_html . '</ul>';
+	} elseif ( is_array( $data ) ) {
+		$body = '<div class="ook-empty">No references.</div>';
+	} else {
+		$body = '<div class="ook-empty">These references are on <a href="' . $esc_url( $share ) . '" rel="noopener noreferrer">OokCite</a>.</div>';
+	}
+	$json = '';
+	if ( is_array( $data ) ) {
+		$flags   = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
+		$encoded = function_exists( 'wp_json_encode' ) ? wp_json_encode( $entries, $flags ) : json_encode( $entries, $flags );
+		$json    = '<script type="application/json" data-ook-data="1">' . $encoded . '</script>';
+	}
+	$jsonld = ( 'false' !== strtolower( (string) $atts['jsonld'] ) )
 		? ookcite_wp_render_jsonld( $entries )
 		: '';
 
-	return '<div class="ookcite-ssg" data-ookcite-token="' . $esc_attr( $token ) . '"'
-		. ' data-ookcite-theme="' . $esc_attr( (string) $atts['theme'] ) . '">'
-		. $heading
-		. '<script type="application/json" class="ookcite-ssg-data">' . $json . '</script>'
-		. '<div class="ookcite-ssg-mount">'
-		. ( '' !== $items_html ? '<ul class="ookcite-ssg-fallback">' . $items_html . '</ul>' : '' )
-		. '<p class="ookcite-ssg-links"><a href="' . $esc_url( $share ) . '" rel="noopener noreferrer">Open in OokCite</a> · '
-		. '<a href="' . $esc_url( $bib_url ) . '" rel="noopener noreferrer">Download .bib</a></p>'
+	$shell = array(
+		// The browser fetches the collection itself when the server could not. It
+		// cannot apply the filters of the shortcode, so it must not try then.
+		'token'  => is_array( $data ) || ! $filtered ? $token : '',
+		'name'   => '' !== $title ? $title : $token,
+		'api'    => $api_base,
+		'app'    => $web_base,
+		'group'  => (string) $atts['group'],
+		'facets' => 'false' !== strtolower( (string) $atts['facets'] ) ? 'true' : 'false',
+		'limit'  => (string) max( 0, $limit ),
+	);
+	if ( '' !== $title ) {
+		$shell['custom-title'] = $title;
+	}
+	$shell_attrs = '';
+	foreach ( $shell as $name => $value ) {
+		$shell_attrs .= ' data-ook-' . $name . '="' . $esc_attr( $value ) . '"';
+	}
+
+	return '<div class="ookcite-widget ookcite-ssg" data-ookcite-token="' . $esc_attr( $token ) . '"'
+		. ' data-ook-theme="' . $esc_attr( (string) $atts['theme'] ) . '">'
+		. '<div class="ookcite-shell"' . $shell_attrs . '>'
+		. '<div class="ook-header"><div class="ook-heading-wrap">'
+		. '<h3 class="ook-title">' . $esc_html( '' !== $title ? $title : 'References' ) . '</h3>'
+		. ( '' !== $items_html ? '<span class="ook-count">' . count( $entries ) . '</span>' : '' )
+		. '</div><div class="ook-actions">'
+		. '<a class="ook-btn" href="' . $esc_url( $bib_url ) . '" rel="noopener noreferrer">Download .bib</a>'
+		. '<a class="ook-btn ook-btn--primary" href="' . $esc_url( $share ) . '" target="_blank" rel="noopener noreferrer">Open in OokCite</a>'
+		. '</div></div>'
+		. '<div class="ook-controls"></div>'
+		. '<div class="ook-body">' . $body . '</div>'
+		. $json
 		. '</div></div>'
 		. $jsonld;
 }

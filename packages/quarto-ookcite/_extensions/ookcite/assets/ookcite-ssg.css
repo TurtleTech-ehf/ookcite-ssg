@@ -17,7 +17,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-widget,
+  :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-widget:not([data-ook-theme="light"]),
   :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-card,
   :root:not(.light):not([data-theme="light"]):not([data-md-color-scheme="default"]) .ookcite-bib-block {
     --ook-bg: var(--sy-c-surface, var(--md-default-bg-color, var(--bg-raised, #111827)));
@@ -29,6 +29,7 @@
   }
 }
 
+.ookcite-widget[data-ook-theme="dark"],
 html.dark .ookcite-widget,
 html.dark .ookcite-card,
 html.dark .ookcite-bib-block,
@@ -44,6 +45,15 @@ html.dark .ookcite-bib-block,
   --ook-muted: var(--sy-c-text-weak, var(--md-default-fg-color--light, var(--fg-muted, #94a3b8)));
   --ook-border: var(--sy-c-border, var(--md-default-fg-color--lightest, var(--border, #334155)));
   --ook-oa: #4ade80;
+}
+
+.ookcite-widget.ookcite-widget[data-ook-theme="light"] {
+  --ook-bg: #ffffff;
+  --ook-bg-subtle: #f8fafc;
+  --ook-fg: #0f172a;
+  --ook-muted: #475569;
+  --ook-border: #e2e8f0;
+  --ook-oa: #16a34a;
 }
 
 .ookcite-shell,
