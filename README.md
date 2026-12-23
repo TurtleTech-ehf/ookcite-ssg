@@ -1,5 +1,7 @@
 Static site generator plugins for [OokCite](https://ookcite.turtletech.us) — bringing live, searchable, faceted academic bibliographies, build-time `.bib` and CSL-JSON sync, `CITATION.cff` cards, inline citation popovers, and `sphinxcontrib-bibtex` bridging to every major SSG.
 
+The packages are not on PyPI, npm or RubyGems yet. The README of each one says how to install it from this repository.
+
 # Packages
 
 | Package | Target SSG | Language / Registry |
@@ -13,23 +15,26 @@ Static site generator plugins for [OokCite](https://ookcite.turtletech.us) — b
 | `packages/quarto-ookcite` | Quarto (Lua shortcodes, HTML + LaTeX) | Lua extension |
 | `packages/wordpress-ookcite` | WordPress (Gutenberg block + shortcodes + WP Transients) | PHP (GPL-2.0-or-later) |
 
-# Features Across Every Plugin
+# Features
 
 - **Zero-dependency faceted browser UI** (`packages/core`): full-text search, clickable year pills with counts, venue dropdown, entry-type filter, tag chips, open-access PDF filter, sort controls, checkbox selection, and client-side **subset export** (`.bib` / CSL-JSON) plus **Copy BibTeX / APA / IEEE / Chicago**.
-- **Build-time prefetch & static artifacts**: fetches public shared collections and `/export.bib` at build time, caches locally, emits static `<alias>.bib` and `<alias>.csl.json` files, and degrades cleanly offline.
+- **Build-time prefetch & static artifacts**: every plugin fetches public shared collections and `/export.bib` at build time and keeps a copy. Sphinx, MkDocs, Hugo and Jekyll publish the `.bib` file with the site, Sphinx also a `.csl.json` file. When a collection cannot be loaded, the browser loads it.
 - **Theme-aware CSS**: automatically inherits light/dark tokens from Shibuya, Material for MkDocs, Hugo, Jekyll, and Quarto themes.
-- **Schema.org JSON-LD**: optional structured `ScholarlyArticle` metadata for SEO.
+- **Schema.org JSON-LD**: optional `ScholarlyArticle` metadata for SEO in Sphinx, MkDocs and WordPress.
 - **Org-mode-first documentation**: docs live in `docs/orgmode/*.org` and export via `docs/export.el` (vendored `ox-rst`) or `pandoc` into Sphinx.
 
 # Development
 
 ``` bash
-# Sync packages/core/src/ookcite-ssg.{css,js} into all 6 SSG packages
+# Copy the shared files of packages/core into the plugins
 python3 scripts/sync_assets.py
 
-# Export Org-mode docs and build Sphinx HTML
+# Export the Org-mode docs and build Sphinx HTML (needs Emacs or pandoc)
+pip install -r docs/requirements.txt
 bash docs/build.sh
 ```
+
+`CONTRIBUTING.md` says how to run the tests.
 
 # License
 

@@ -4,6 +4,12 @@ Hugo Module for [OokCite](https://ookcite.turtletech.us/) providing build-time `
 
 ## Install
 
+The module needs Hugo 0.141 or later, and Go to download it. In a site that does not use modules yet, start with:
+
+```bash
+hugo mod init example.org/my-site
+```
+
 ```toml
 # hugo.toml
 [module]
@@ -11,7 +17,7 @@ Hugo Module for [OokCite](https://ookcite.turtletech.us/) providing build-time `
     path = "github.com/TurtleTech-ehf/ookcite-ssg/packages/hugo-ookcite"
 ```
 
-Include assets once in your layout `<head>` or footer (lazy per page):
+Load the assets once in the `<head>` of your layout. Pages without a shortcode do not get them:
 
 ```html
 {{ partial "ookcite/assets.html" . }}
@@ -26,3 +32,5 @@ Include assets once in your layout `<head>` or footer (lazy per page):
 
 {{< ookcite-cite title="My Paper" authors="Rohit Goswami" year="2026" doi="10.1016/j.molliq.2026.129516" >}}
 ```
+
+When a collection cannot be loaded, the build prints a warning and the browser loads it. Hugo does not fetch from private addresses by default; for an instance of your own there, pass `api_base` and allow it under `security.http.urls`.

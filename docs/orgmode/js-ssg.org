@@ -10,3 +10,12 @@ Docusaurus, and Remark/MDX:
 - =@ookcite/ssg/eleventy= (=eleventyPluginOokcite=) for Eleventy async shortcodes.
 - =@ookcite/ssg/markdown-it= (=markdownItOokcite=) for VitePress and markdown-it.
 - =@ookcite/ssg/astro/OokCiteCollection.astro= for native Astro components.
+
+* Installation
+
+#+begin_src bash
+git clone https://github.com/TurtleTech-ehf/ookcite-ssg
+npm install ./ookcite-ssg/packages/js-ssg
+#+end_src
+
+The [[https://github.com/TurtleTech-ehf/ookcite-ssg/tree/main/packages/js-ssg][README]] has a complete example for each generator.
