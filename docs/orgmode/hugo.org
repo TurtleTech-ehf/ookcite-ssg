@@ -20,3 +20,8 @@ use modules yet starts with =hugo mod init example.org/my-site=.
 
 Load assets lazily in your base layout with ={{ partial "ookcite/assets.html" . }}=,
 then use the =ookcite-collection=, =ookcite-bib=, and =ookcite-cite= shortcodes.
+
+The script of the OokCite API is added only on pages with a collection in
+=mode="component"= or =mode="iframe"=; the other pages show what the build has
+read. =ookcite_web_component = false= in the front matter leaves it out, =true=
+always adds it.

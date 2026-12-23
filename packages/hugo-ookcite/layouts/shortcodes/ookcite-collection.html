@@ -39,6 +39,11 @@
 {{- $desc := index $data "description" | default "" -}}
 {{- $sharedUrl := printf "%s/shared/%s" $appBase $token -}}
 
+{{- /* The other modes show what the build has read and need nothing from the API. */ -}}
+{{- if in (slice "component" "iframe") $mode -}}
+  {{- .Page.Store.Set "ookcite_embed_script" (printf "%s/api/v1/embed/collection.js" $apiBase) -}}
+{{- end -}}
+
 <div class="ookcite-widget ookcite-widget--{{ $mode }}"{{ with $accent }} style="--ook-accent:{{ . }};"{{ end }}>
   {{- if eq $mode "iframe" -}}
   <iframe class="ook-iframe" src="{{ $apiBase }}/api/v1/shared/{{ $token }}/embed?theme=auto&amp;group={{ $group }}" title="{{ $title }}" loading="lazy" width="100%" height="480" style="border:0;border-radius:10px;"></iframe>

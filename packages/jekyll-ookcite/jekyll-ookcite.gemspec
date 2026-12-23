@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "lib/jekyll/ookcite/version"
+
 Gem::Specification.new do |spec|
   spec.name          = "jekyll-ookcite"
-  spec.version       = "0.1.0"
+  spec.version       = Jekyll::OokCite::VERSION
   spec.authors       = ["Rohit Goswami"]
   spec.email         = ["rgoswami@ieee.org"]
   spec.summary       = "Jekyll plugin for SOTA OokCite faceted bibliographies, .bib export, and citation cards."

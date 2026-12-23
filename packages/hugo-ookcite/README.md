@@ -23,6 +23,8 @@ Load the assets once in the `<head>` of your layout. Pages without a shortcode d
 {{ partial "ookcite/assets.html" . }}
 ```
 
+The script of the OokCite API is added only on pages with a collection in `mode="component"` or `mode="iframe"`; the other pages show what the build has read. `ookcite_web_component = false` in the front matter leaves it out, `true` always adds it.
+
 ## Shortcodes
 
 ```markdown

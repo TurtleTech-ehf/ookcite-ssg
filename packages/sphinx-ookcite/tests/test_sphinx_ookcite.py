@@ -13,9 +13,11 @@ import pytest
 from docutils import nodes
 from sphinx.application import Sphinx
 
+from sphinx_ookcite import __version__
 from sphinx_ookcite.cff import load_citation_cff
 from sphinx_ookcite.client import (
     CollectionEntry,
+    _fetch_text,
     _SameOriginRedirect,
     _urlopen,
     parse_shared_payload,
@@ -211,6 +213,36 @@ def test_sota_full_sphinx_html_build_with_bib_sync_citations_and_facets(tmp_path
     assert "ookcite-ssg.css" in refs_html
     assert "ookcite-ssg.js" not in plain_html
     assert "ookcite-ssg.css" not in plain_html
+
+
+def test_script_of_the_api_is_loaded_only_where_it_is_needed(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    _seed_snapshot(src / "_snapshots", "SampleTok123")
+    (src / "conf.py").write_text(
+        'project = "Demo"\n'
+        'extensions = ["sphinx_ookcite"]\n'
+        'ookcite_collections = {"femto": "SampleTok123"}\n'
+        'ookcite_snapshot_dir = "_snapshots"\n'
+        "ookcite_offline = True\n",
+        encoding="utf-8",
+    )
+    modes = ("component", "iframe", "rich", "static")
+    toctree = "".join(f"   {mode}\n" for mode in (*modes, "bib"))
+    (src / "index.rst").write_text(f"Demo\n====\n\n.. toctree::\n\n{toctree}", encoding="utf-8")
+    (src / "bib.rst").write_text("Refs\n====\n\n.. ookcite-bib:: femto\n", encoding="utf-8")
+    for mode in modes:
+        (src / f"{mode}.rst").write_text(
+            f"Refs\n====\n\n.. ookcite-collection:: femto\n   :mode: {mode}\n", encoding="utf-8"
+        )
+    out = tmp_path / "out"
+    _build(src, out, tmp_path / "doctree", builder="html")
+    pages = {page.stem: page.read_text(encoding="utf-8") for page in out.glob("*.html")}
+    assert {name for name, html in pages.items() if "embed/collection.js" in html} == {
+        "component",
+        "iframe",
+    }
+    assert {name for name, html in pages.items() if "ookcite-ssg.js" in html} == {*modes, "bib"}
 
 
 def test_latex_and_text_builders_and_offline_graceful_fallback(tmp_path: Path) -> None:
@@ -447,6 +479,15 @@ def test_redirect_handler_stays_on_origin_and_file_urls_are_refused() -> None:
     assert stayed.full_url.startswith("https://ookcite-api.turtletech.us/")
     with pytest.raises(urllib.error.URLError):
         _urlopen(urllib.request.Request("file:///etc/passwd"), 1.0)
+
+
+def test_requests_name_the_version_of_the_extension() -> None:
+    stop = urllib.error.URLError("not sent")
+    with patch("sphinx_ookcite.client._urlopen", side_effect=stop) as urlopen:
+        with pytest.raises(urllib.error.URLError):
+            _fetch_text("https://example.org/", accept="text/plain", timeout_s=1.0)
+    agent = urlopen.call_args.args[0].get_header("User-agent")
+    assert agent == f"sphinx-ookcite/{__version__} (+https://ookcite.turtletech.us)"
 
 
 def test_cff_path_stays_inside_source_root(tmp_path: Path) -> None:

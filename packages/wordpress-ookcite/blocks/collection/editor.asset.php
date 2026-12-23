@@ -5,5 +5,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 return array(
 	'dependencies' => array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-server-side-render' ),
-	'version'      => '0.2.0',
+	'version'      => '0.2.5',
 );

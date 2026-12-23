@@ -1,6 +1,6 @@
 [project]
 name = "mkdocs-ookcite"
-version = "0.1.0"
+version = "0.2.5"
 description = "MkDocs and Material for MkDocs plugin for SOTA OokCite faceted bibliographies, .bib export, and citation cards."
 readme = "README.md"
 authors = [

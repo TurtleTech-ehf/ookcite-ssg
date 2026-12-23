@@ -63,7 +63,7 @@ export async function fetchCollectionBundle(token, options = {}) {
     }
     if (offline) return null;
     try {
-      const res = await fetch(url, { headers: { Accept: accept, "User-Agent": "@ookcite/ssg/0.1" } });
+      const res = await fetch(url, { headers: { Accept: accept, "User-Agent": "@ookcite/ssg/0.2.5" } });
       const text = res.ok ? await res.text() : "";
       const value = parse(text);
       if (value) {

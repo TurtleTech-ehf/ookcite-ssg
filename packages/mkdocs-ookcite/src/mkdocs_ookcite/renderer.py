@@ -79,7 +79,7 @@ def fetch_collection_bundle(
             return None
         request = urllib.request.Request(
             f"{api_base.rstrip('/')}/api/v1/shared/{clean}{path}",
-            headers={"Accept": accept, "User-Agent": "mkdocs-ookcite/0.1"},
+            headers={"Accept": accept, "User-Agent": "mkdocs-ookcite/0.2.5"},
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout_s) as resp:
