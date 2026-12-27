@@ -53,9 +53,14 @@ test("the records in the page become a searchable list", async () => {
 
 test("a download after a search without hits does not hold the earlier hits", async () => {
   const window = await open(shell(ENTRIES));
+  const revoked = new Promise((resolve) => {
+    window.URL.revokeObjectURL = resolve;
+  });
   search(window, "nothing has this text");
   window.document.querySelector('[data-ook-export="bib"]').click();
   assert.equal(await window.downloads[0].size, 0);
+  assert.equal(await revoked, "blob:x");
+  window.close();
 });
 
 test("an empty selection stays empty instead of loading the whole collection", async () => {

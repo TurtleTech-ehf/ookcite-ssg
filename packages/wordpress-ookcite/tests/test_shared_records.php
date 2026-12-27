@@ -6,7 +6,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 require_once __DIR__ . '/../ookcite-wordpress.php';
 
 $shared = __DIR__ . '/../../../tests/shared';
-foreach ( array( 'antics', 'mixed', 'shapes', 'hostile' ) as $name ) {
+foreach ( array( 'antics', 'mixed', 'shapes', 'hostile', 'reading' ) as $name ) {
 	$payload  = json_decode( (string) file_get_contents( "{$shared}/collections/{$name}.json" ), true );
 	$expected = json_decode( (string) file_get_contents( "{$shared}/expected/{$name}.json" ), true );
 	$entries  = array_map( 'ookcite_wp_normalize_entry', $payload['entries'] );
@@ -40,3 +40,12 @@ foreach ( array( 'href="javascript:' => false, 'href="https://doi.org/10.1000/a%
 	}
 }
 echo "wordpress-ookcite links passed!\n";
+
+$hostile = json_decode( (string) file_get_contents( "{$shared}/collections/reading.json" ), true );
+$html    = ookcite_wp_render_collection( array( 'token' => 'shared-reading' ) );
+if ( 3 !== substr_count( $html, 'class="ook-badge ook-read"' )
+	|| false === strpos( $html, 'Read (accepted manuscript)' )
+	|| preg_match( '/private-fixture|not-in-the-record|source=untrusted/', $html ) ) {
+	fwrite( STDERR, "FAIL: expected only three public reading copies\n" );
+	exit( 1 );
+}

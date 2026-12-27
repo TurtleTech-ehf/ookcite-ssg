@@ -9,7 +9,27 @@ module Jekyll
       VENUE_KEYS = %w[venue journal container_title container-title booktitle institution school publisher].freeze
       DOI_PREFIX = %r{\A(?:https?://(?:dx\.)?doi\.org/|doi:\s*)}i.freeze
 
+      READ_LABELS = {
+        "submittedVersion" => "Read (preprint)",
+        "acceptedVersion" => "Read (accepted manuscript)",
+        "publishedVersion" => "Read",
+      }.freeze
+
       module_function
+
+      def reading_copy(value)
+        return unless value.is_a?(Hash) && READ_LABELS.key?(value["version"])
+
+        url = value["url"]
+        return unless url.is_a?(String) && url.match?(%r{\Ahttps://read\.turtletech\.us/read/[0-9a-f]{16}\z})
+
+        { "url" => url, "version" => value["version"] }
+      end
+
+      def public_field(value)
+        url = text(value)
+        url.include?("/read/") && url.match?(/[?#&]for=/i) ? "" : url
+      end
 
       def text(value)
         case value
@@ -81,7 +101,7 @@ module Jekyll
         type = type.values.first if type.is_a?(Hash)
         type = text(type).downcase
         title = text(pick.call("title"))
-        {
+        record = {
           "cite_key" => text(pick.call("cite_key", "citation_key", "key")),
           "title" => title.empty? ? "Untitled" : title,
           "authors" => people.map(&:first),
@@ -89,8 +109,8 @@ module Jekyll
           "year" => %w[year published_year publication_year date issued].lazy.filter_map { |key| year(pick.call(key)) }.first,
           "venue" => text(pick.call(*VENUE_KEYS)),
           "doi" => text(pick.call("doi")).sub(DOI_PREFIX, ""),
-          "url" => text(pick.call("url")),
-          "oa_pdf_url" => text(pick.call("oa_pdf_url", "pdf_url", "open_access_url")),
+          "url" => public_field(pick.call("url")),
+          "oa_pdf_url" => public_field(pick.call("oa_pdf_url", "pdf_url", "open_access_url")),
           "abstract" => text(pick.call("abstract", "abstract_text")),
           "entry_type" => type.empty? ? "article" : type,
           "volume" => text(pick.call("volume")),
@@ -98,6 +118,9 @@ module Jekyll
           "pages" => text(pick.call("pages")),
           "tags" => tags(blank?(item["tags"]) ? pick.call("tags", "keywords") : item["tags"]),
         }
+        copy = reading_copy(item["reading_copy"])
+        record["reading_copy"] = copy if copy
+        record
       end
 
       def normalize_all(payload)

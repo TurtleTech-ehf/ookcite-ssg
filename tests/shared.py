@@ -19,7 +19,7 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 SHARED = REPO / "tests" / "shared"
-COLLECTIONS = ("antics", "mixed", "shapes", "hostile", "empty")
+COLLECTIONS = ("antics", "mixed", "shapes", "hostile", "reading", "empty")
 
 
 def load_payload(name: str) -> dict[str, Any]:
@@ -38,12 +38,16 @@ class _Page(HTMLParser):
         self.titles: list[str] = []
         self.authors: list[str] = []
         self.scripts: list[str] = []
+        self.reading: list[str] = []
         self._sink: list[str] | None = None
         self._script = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         classes = (values.get("class") or "").split()
+        if tag == "a" and "ook-read" in classes:
+            assert "noreferrer" in (values.get("rel") or "").split()
+            self.reading.append(values.get("href") or "")
         assert tag not in {"b", "em", "img", "svg"}, f"markup from a record: <{tag}>"
         assert not any(name.startswith("on") for name in values), values
         for name in ("href", "src"):
@@ -96,6 +100,12 @@ def assert_reads_like(
         assert f'class="{hook}"' in html, "the browser script looks for this"
     assert 'data-ook-custom-title=""' in html, "a name that nobody chose is not a chosen title"
     page = parse_page(html)
+    assert sorted(page.reading) == sorted(
+        entry["reading_copy"]["url"] for entry in expected if "reading_copy" in entry
+    )
+    assert "private-fixture" not in html
+    assert "not-in-the-record" not in html
+    assert "source=untrusted" not in html
     # "<!--<script>" inside a script element hides everything up to the next
     # "-->", so a "<" may not appear there at all.
     assert page.scripts

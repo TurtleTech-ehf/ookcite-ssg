@@ -1,10 +1,10 @@
-# @ookcite/ssg
+# Publication lists on JavaScript sites
 
-OokCite plugins for JavaScript static site generators: **Astro**, **Eleventy (11ty)**, **VitePress**, **Docusaurus**, and **Remark / MDX**.
+Use `@ookcite/ssg` to put a public [OokCite](https://ookcite.turtletech.us/) collection on a site built with Astro, Eleventy, VitePress, Docusaurus or Remark. A visitor can choose **Read online** to find the [public reading copies](https://read.turtletech.us/) in the collection.
 
 ## Install
 
-The package is not on npm yet. Install it from a clone:
+Install the package from a clone of this repository.
 
 ```bash
 git clone https://github.com/TurtleTech-ehf/ookcite-ssg
@@ -42,7 +42,7 @@ export default function (eleventyConfig) {
 }
 ```
 
-This is an ES module, so `package.json` needs `"type": "module"`. The plugin copies the stylesheet and the script to `/assets/ookcite/`; load them in the layout:
+Set `"type": "module"` in `package.json`. The plugin copies the stylesheet and script to `/assets/ookcite/`. Load both in your layout.
 
 ```html
 <link rel="stylesheet" href="/assets/ookcite/ookcite-ssg.css">
@@ -71,7 +71,7 @@ import "@ookcite/ssg/assets/ookcite-ssg.css";
 </script>
 ```
 
-For blocks in Markdown and MDX, add the Remark plugin. Astro 7 also needs `npm install @astrojs/markdown-remark`.
+Add the Remark plugin to use blocks in Markdown or `.mdx` files. With Astro 7, run `npm install @astrojs/markdown-remark` too.
 
 ```js
 // astro.config.mjs
@@ -101,7 +101,7 @@ export default {
 
 ## VitePress
 
-markdown-it cannot wait for a download, so the configuration loads the collections first:
+Load the collections in the configuration before `markdown-it` runs. Its renderer is synchronous.
 
 ```js
 // .vitepress/config.mjs

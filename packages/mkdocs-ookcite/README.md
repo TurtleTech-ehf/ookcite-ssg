@@ -1,10 +1,10 @@
-# mkdocs-ookcite
+# Publication lists in MkDocs
 
-MkDocs and Material for MkDocs plugin for [OokCite](https://ookcite.turtletech.us/) shared collections, canonical `.bib` embeds, and citation cards.
+Add a public [OokCite](https://ookcite.turtletech.us/) collection, a `.bib` file or a citation card to MkDocs or Material for MkDocs. The **Read** link opens a [reading copy](https://read.turtletech.us/) when the author has made one public.
 
 ## Install
 
-The package is not on PyPI yet. Install it from this repository:
+Install the package from this repository.
 
 ```bash
 pip install "mkdocs-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg#subdirectory=packages/mkdocs-ookcite"
@@ -22,7 +22,7 @@ plugins:
       emit_jsonld: true
 ```
 
-## Markdown Usage
+## Add a collection in Markdown
 
 ````markdown
 ```ookcite-collection

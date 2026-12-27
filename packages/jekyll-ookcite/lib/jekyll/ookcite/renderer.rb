@@ -38,6 +38,14 @@ module Jekyll
         Records.normalize_all(payload)
       end
 
+      def reading_link(entry)
+        copy = entry["reading_copy"]
+        return "" unless copy
+
+        label = Records::READ_LABELS.fetch(copy["version"])
+        %(<a class="ook-badge ook-read" href="#{esc(copy['url'])}" rel="noreferrer noopener" aria-label="#{label} - #{esc(entry['title'])}">#{label}</a>)
+      end
+
       def render_collection(token, payload, opts: {}, api_base: DEFAULT_API_BASE, app_base: DEFAULT_APP_BASE, bib_href: nil)
         entries = normalize_entries(payload)
         limit = opts.fetch("limit", "0").to_i
@@ -56,7 +64,7 @@ module Jekyll
                       %(<div class="ook-empty">Loading references from <a href="#{shared_url}" target="_blank" rel="noopener">OokCite</a>&hellip;</div>)
                     else
                       items = entries.map do |e|
-                        %(<li class="ook-entry"><div class="ook-entry-main"><span class="ook-entry-title">#{esc(e['title'])}</span><div class="ook-authors">#{esc(e['authors'].first(6).join(', '))}</div></div></li>)
+                        %(<li class="ook-entry"><div class="ook-entry-main"><span class="ook-entry-title">#{esc(e['title'])}</span><div class="ook-authors">#{esc(e['authors'].first(6).join(', '))}</div>#{reading_link(e)}</div></li>)
                       end.join
                       %(<ul class="ook-list">#{items}</ul>)
                     end

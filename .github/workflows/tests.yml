@@ -19,8 +19,15 @@ jobs:
           persist-credentials: false
       - name: Install Lua and pandoc
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.4 pandoc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - name: Browser script
-        run: npm install --no-package-lock && npm test
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          git diff --exit-code -- src/ookcite-ssg.js
+          npm test
         working-directory: packages/core
       - name: JavaScript package
         run: npm test

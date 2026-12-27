@@ -60,7 +60,7 @@ export function renderCollectionHtml({
               e.authors.length
                 ? `<div class="ook-authors">${esc(e.authors.slice(0, 6).join(", "))}</div>`
                 : ""
-            }</div></li>`
+            }${globalThis.OokCiteSSG.readingLink(e)}</div></li>`
         )
         .join("")}</ul>`
     : payload
