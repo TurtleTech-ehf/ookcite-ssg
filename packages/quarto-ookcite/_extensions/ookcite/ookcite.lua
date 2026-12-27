@@ -120,6 +120,36 @@ local function is_blank(value)
   return value == nil or value == "" or type(value) == "userdata" or (type(value) == "table" and next(value) == nil)
 end
 
+local read_labels = {
+  submittedVersion = "Read (preprint)",
+  acceptedVersion = "Read (accepted manuscript)",
+  publishedVersion = "Read",
+}
+
+local function reading_copy(value)
+  if type(value) ~= "table" or not read_labels[value.version] or type(value.url) ~= "string" then
+    return nil
+  end
+  local id = value.url:match("^https://read%.turtletech%.us/read/([0-9a-f]+)$")
+  if id and #id == 16 then
+    return { url = value.url, version = value.version }
+  end
+end
+
+local function reading_link(entry)
+  local copy = entry.reading_copy
+  if not copy then return "" end
+  local label = read_labels[copy.version]
+  return '<a class="ook-badge ook-read" href="' .. copy.url .. '" rel="noreferrer noopener" aria-label="'
+    .. label .. ' - ' .. esc_html(entry.title) .. '">' .. label .. '</a>'
+end
+
+local function public_field(value)
+  local url = text(value)
+  if url:find("/read/", 1, true) and url:lower():match("[?#&]for=") then return "" end
+  return url
+end
+
 local function normalize_entry(item)
   local meta = type(item.metadata) == "table" and item.metadata or {}
   local function pick(keys)
@@ -185,8 +215,9 @@ local function normalize_entry(item)
     year = year,
     venue = text(pick(VENUE_KEYS)),
     doi = doi:sub((prefix or 0) + 1),
-    url = text(pick({ "url" })),
-    oa_pdf_url = text(pick({ "oa_pdf_url", "pdf_url", "open_access_url" })),
+    url = public_field(pick({ "url" })),
+    oa_pdf_url = public_field(pick({ "oa_pdf_url", "pdf_url", "open_access_url" })),
+    reading_copy = reading_copy(item.reading_copy),
     abstract = text(pick({ "abstract", "abstract_text" })),
     entry_type = entry_type ~= "" and entry_type or "article",
     volume = text(pick({ "volume" })),
@@ -255,7 +286,7 @@ local function render_collection_html(token, kwargs)
         for _, e in ipairs(entries) do
           items[#items + 1] = '<li class="ook-entry"><div class="ook-entry-main"><span class="ook-entry-title">' .. esc_html(e.title) .. '</span>'
             .. (#e.authors > 0 and '<div class="ook-authors">' .. esc_html(table.concat(e.authors, ", ", 1, math.min(#e.authors, 6))) .. '</div>' or '')
-            .. '</div></li>'
+            .. reading_link(e) .. '</div></li>'
         end
         body_html = '<ul class="ook-list">' .. table.concat(items) .. '</ul>'
       end

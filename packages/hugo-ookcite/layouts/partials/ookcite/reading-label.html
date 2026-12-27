@@ -1,0 +1,10 @@
+{{- $labels := dict
+  "submittedVersion" "Read (preprint)"
+  "acceptedVersion" "Read (accepted manuscript)"
+  "publishedVersion" "Read"
+-}}
+{{- $label := "" -}}
+{{- if eq (printf "%T" .) "string" -}}
+  {{- $label = index $labels . | default "" -}}
+{{- end -}}
+{{- return $label -}}

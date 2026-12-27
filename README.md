@@ -1,12 +1,32 @@
-Static site generator plugins for [OokCite](https://ookcite.turtletech.us) — bringing live, searchable, faceted academic bibliographies, build-time `.bib` and CSL-JSON sync, `CITATION.cff` cards, inline citation popovers, and `sphinxcontrib-bibtex` bridging to every major SSG.
+Put an [OokCite](https://ookcite.turtletech.us/) collection on a publications page.
+Visitors can find a paper by title, author, year, venue or tag, then copy a citation or download the references they selected.
 
-The packages are not on PyPI, npm or RubyGems yet. The README of each one says how to install it from this repository.
+## Read a paper
+
+For a paper you have permission to share, [publish a reading copy](https://turtletech.us/reading-room/) from your Ridley group library.
+Bring the public links into the shared collection in OokCite, then rebuild the site.
+Open the page in a signed-out browser and choose **Read** beside the paper.
+The [Reading Room](https://read.turtletech.us/) opens without a sign-in.
+
+**Read online** filters the list to papers with a public reading copy.
+The label identifies a preprint or an accepted manuscript.
+**OA PDF** filters the list to open files.
+A paper can have both links.
+Neither filter changes the citation.
+
+The generated list contains an ordinary link.
+It makes no request to the Reading Room until someone follows it.
+A withdrawn paper can leave a stale link in a built page.
+Refresh the collection and rebuild the site to remove that link.
+
+To add a collection to your site, install the plugin for your site generator from this repository.
+Each package has instructions for installing from source. PyPI, npm and RubyGems have no published versions yet.
 
 # Packages
 
-| Package | Target SSG | Language / Registry |
+| Package | Site generator | Language / Registry |
 |----|----|----|
-| `packages/core` | Shared zero-dep browser engine + theme-aware CSS | JS/CSS (`@ookcite/core`) |
+| `packages/core` | Shared browser script and theme styles | TypeScript and CSS (`@ookcite/core`) |
 | `packages/sphinx-ookcite` | Sphinx (rST, Org-mode via `ox-rst`, MyST, Shibuya) | Python (`sphinx-ookcite`) |
 | `packages/mkdocs-ookcite` | MkDocs & Material for MkDocs | Python (`mkdocs-ookcite`) |
 | `packages/hugo-ookcite` | Hugo Module (shortcodes + `resources.GetRemote`) | Go / Hugo templates |
@@ -17,16 +37,18 @@ The packages are not on PyPI, npm or RubyGems yet. The README of each one says h
 
 # Features
 
-- **Zero-dependency faceted browser UI** (`packages/core`): full-text search, clickable year pills with counts, venue dropdown, entry-type filter, tag chips, open-access PDF filter, sort controls, checkbox selection, and client-side **subset export** (`.bib` / CSL-JSON) plus **Copy BibTeX / APA / IEEE / Chicago**.
-- **Build-time prefetch & static artifacts**: every plugin fetches public shared collections and `/export.bib` at build time and keeps a copy. Sphinx, MkDocs, Hugo and Jekyll publish the `.bib` file with the site, Sphinx also a `.csl.json` file. When a collection cannot be loaded, the browser loads it.
-- **Theme-aware CSS**: automatically inherits light/dark tokens from Shibuya, Material for MkDocs, Hugo, Jekyll, and Quarto themes.
-- **Schema.org JSON-LD**: optional `ScholarlyArticle` metadata for SEO in Sphinx, MkDocs and WordPress.
-- **Org-mode-first documentation**: docs live in `docs/orgmode/*.org` and export via `docs/export.el` (vendored `ox-rst`) or `pandoc` into Sphinx.
+- Select papers from a list or filter it by year, venue, article type, access or tag. Download the selection as BibTeX or Citation Style Language (CSL) JSON.
+- Copy a single reference as BibTeX or in the style of the American Psychological Association (APA), the Institute of Electrical and Electronics Engineers (IEEE) or the Chicago Manual of Style.
+- During the build each plugin fetches the public collection and `/export.bib`. Sphinx, MkDocs, Hugo and Jekyll also publish the `.bib` file. Sphinx adds a `.csl.json` file. If the build misses the collection, the browser requests it directly.
+- The browser script has no runtime dependencies. Its colours follow the light and dark themes of Shibuya, Material for MkDocs, Hugo, Jekyll and Quarto.
+- Sphinx, MkDocs and WordPress can include `ScholarlyArticle` metadata for search engines.
+- The documentation lives in `docs/orgmode/*.org`. The build uses Emacs with the bundled `ox-rst` or pandoc to prepare the Sphinx pages.
 
 # Development
 
 ``` bash
-# Copy the shared files of packages/core into the plugins
+# Compile the browser script with Node 24 and copy the shared files
+(cd packages/core && npm ci && npm run build)
 python3 scripts/sync_assets.py
 
 # Export the Org-mode docs and build Sphinx HTML (needs Emacs or pandoc)
@@ -38,4 +60,4 @@ bash docs/build.sh
 
 # License
 
-MIT — Copyright (c) 2026 [TurtleTech ehf.](https://turtletech.us)
+[Software licence](LICENSE). Copyright 2026 Rohit Goswami, [TurtleTech ehf.](https://turtletech.us)

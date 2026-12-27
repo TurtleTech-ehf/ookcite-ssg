@@ -25,17 +25,23 @@ local function assert_same(actual, expected, where)
   end
 end
 
-for _, name in ipairs({ "antics", "mixed", "shapes", "hostile", "empty" }) do
+for _, name in ipairs({ "antics", "mixed", "shapes", "hostile", "reading", "empty" }) do
   local payload = read("collections", name)
   local expected = pandoc.json.decode(read("expected", name), false)
   pandoc.mediabag.fetch = function(_url)
     return "application/json", payload
   end
   local html = ext.render_collection_html("DemoTok123", {})
+  assert(not html:find("private-fixture", 1, true))
+  assert(not html:find("not-in-the-record", 1, true))
+  assert(not html:find("source=untrusted", 1, true))
   local data = html:match('data%-ook%-data="1">(.-)</script>')
   assert(not data:find("<", 1, true), name .. ": < in script data")
   assert_same(pandoc.json.decode(data, false), expected, name .. " page data")
   for _, entry in ipairs(expected) do
+    if entry.reading_copy then
+      assert(html:find('href="' .. entry.reading_copy.url .. '"', 1, true))
+    end
     local title = ext.esc_html(entry.title)
     assert(html:find('<span class="ook-entry-title">' .. title .. "</span>", 1, true), title)
     assert(html:find(ext.esc_html(table.concat(entry.authors, ", ", 1, math.min(#entry.authors, 6))), 1, true))

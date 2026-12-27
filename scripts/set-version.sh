@@ -33,6 +33,8 @@ PLACES = [
     ("CITATION.cff", RELEASED, today),
     ("docs/source/conf.py", r'^(release = ")[^"]+(")$', version),
     ("packages/core/package.json", JSON, version),
+    ("packages/core/package-lock.json", JSON, version),
+    ("packages/core/package-lock.json", r'^(      "name": "@ookcite/core",\n      "version": ")[^"]+(",)$', version),
     ("packages/jekyll-ookcite/lib/jekyll/ookcite/version.rb", r'^(    VERSION = ")[^"]+(")$', version),
     ("packages/js-ssg/package.json", JSON, version),
     ("packages/js-ssg/src/client.mjs", r'("User-Agent": "@ookcite/ssg/)[^"]+(")', version),

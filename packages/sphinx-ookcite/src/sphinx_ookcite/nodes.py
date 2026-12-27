@@ -12,7 +12,7 @@ from urllib.parse import quote, urlsplit
 from docutils import nodes
 from sphinx.util.osutil import relative_uri
 
-from ._records import doi_url, query_value, script_json
+from ._records import doi_url, query_value, reading_link, script_json
 from .cff import CitationMeta
 from .client import CollectionEntry, SharedCollection
 
@@ -115,6 +115,8 @@ def _render_entry_html(
         meta_parts.append(f'<span class="ook-tag">{_esc(tg)}</span>')
 
     badges: list[str] = []
+    if read := reading_link(entry.reading_copy, entry.title):
+        badges.append(read)
     if entry.doi:
         badges.append(
             f'<a class="ook-badge" href="{_esc(doi_url(entry.doi))}" '

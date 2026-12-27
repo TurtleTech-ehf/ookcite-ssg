@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ._records import bib_entry, bib_text, doi_url, normalize_records, query_value, script_json
+from ._records import bib_entry, bib_text, doi_url, normalize_records, query_value, reading_link, script_json
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 DEFAULT_API_BASE = "https://ookcite-api.turtletech.us"
@@ -137,6 +137,7 @@ def render_collection_html(
         f'<li class="ook-entry"><div class="ook-entry-main">'
         f'<span class="ook-entry-title">{esc(e["title"])}</span>'
         f'<div class="ook-authors">{esc(", ".join(e["authors"][:6]))}</div>'
+        f'{reading_link(e.get("reading_copy"), e["title"])}'
         f'</div></li>'
         for e in entries
     )

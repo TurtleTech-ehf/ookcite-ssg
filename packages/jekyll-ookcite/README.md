@@ -1,10 +1,10 @@
-# jekyll-ookcite
+# Jekyll publication lists
 
-Jekyll plugin for [OokCite](https://ookcite.turtletech.us/) providing build-time prefetch & caching, canonical `.bib` artifact export, and SOTA client-side faceted filtering.
+Jekyll fetches a public [OokCite](https://ookcite.turtletech.us/) collection, caches the records and writes a `.bib` file. Visitors can filter by year or venue and [read a paper](https://read.turtletech.us/) when the author has shared a public copy.
 
 ## Install
 
-The gem is not on RubyGems yet. Add it to the `Gemfile` from this repository and run `bundle install`:
+Add the gem from this repository to your `Gemfile` and run `bundle install`.
 
 ```ruby
 group :jekyll_plugins do

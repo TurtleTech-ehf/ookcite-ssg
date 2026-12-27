@@ -1,6 +1,6 @@
-# quarto-ookcite
+# Quarto publication lists
 
-Quarto extension for [OokCite](https://ookcite.turtletech.us/) providing build-time collection prefetch, SOTA faceted HTML filtering, canonical `.bib` viewers, and a link plus a code block in PDF, Word, Typst and EPUB.
+Quarto fetches an [OokCite](https://ookcite.turtletech.us/) collection at build time. The web page lets visitors filter papers, open [reading copies](https://read.turtletech.us/) and inspect the `.bib` file. The PDF, Word, Typst and e-book editions include a link and a code block.
 
 ## Install
 

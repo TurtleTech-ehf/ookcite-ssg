@@ -1,18 +1,18 @@
-# sphinx-ookcite
+# Sphinx publication lists
 
-SOTA Sphinx extension for [OokCite](https://ookcite.turtletech.us/):
+A Sphinx project can cite a paper from a public [OokCite](https://ookcite.turtletech.us/) collection and print the bibliography below its text.
 
-- **Build-time `.bib` & JSON sync (`ookcite_collections`)**: fetches shared collections and their canonical `/export.bib` with disk caching and offline snapshot support (`sphinx-ookcite sync`).
-- **`sphinxcontrib-bibtex` bridge**: automatically exports synced `.bib` files and feeds them into `bibtex_bibfiles` when `sphinxcontrib.bibtex` is enabled.
-- **Rich faceted collection embeds (`.. ookcite-collection::`)**: full-text search, clickable year pills with counts, venue dropdown, tag chips, entry-type filter, OA PDF toggle, sort selector, and browser-side subset `.bib` / CSL-JSON export, plus optional `<ookcite-collection>` Web Component and `<iframe>` modes.
-- **Embedded BibTeX viewer (`.. ookcite-bib::`)**: embeds the canonical exported `.bib` with copy and download buttons.
-- **Native inline citations & page bibliographies (`:ookcite:` + `.. ookcite-bibliography::`)**: resolves cite keys against synced collections with hover popovers, anchor jump links, and `↩` backlinks.
-- **`CITATION.cff` cards (`.. ookcite-cite::`)**: zero-dependency `CITATION.cff` parser with BibTeX copy, DOI, and JSON-LD SEO output.
-- **Multi-builder support**: HTML, LaTeX/PDF, EPUB, and plain text.
+- Set `ookcite_collections` to fetch the records and `/export.bib` during a build. Use `sphinx-ookcite sync` to save a local copy for offline builds.
+- Enable `sphinxcontrib.bibtex` to add these files to `bibtex_bibfiles`.
+- Add `.. ookcite-collection::` for a searchable list. Visitors can filter by year, venue, tag or type, open a [public reading copy](https://read.turtletech.us/) and export selected records as BibTeX or `csl.json`. The directive also supports the web component and inline frames.
+- Add `.. ookcite-bib::` to let visitors copy or download the full `.bib` file.
+- Cite a key with `:ookcite:`. The citation and the entry in `.. ookcite-bibliography::` link to each other.
+- Use `.. ookcite-cite::` with `CITATION.cff` to show a citation card with a digital object identifier (DOI), BibTeX and structured data.
+- Sphinx can build web pages, a PDF with LaTeX, an e-book or plain text.
 
 ## Install
 
-The package is not on PyPI yet. Install it from this repository:
+Install the package from this repository.
 
 ```bash
 pip install "sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg#subdirectory=packages/sphinx-ookcite"
@@ -51,4 +51,4 @@ See :ookcite:`refs:heuleHyperloglogPractice2013` and :ookcite:`10.1145/2660267.2
 sphinx-ookcite sync y5LhzzlOEYdo -o _ookcite_snapshots
 ```
 
-A citation leads to the bibliography on its page, or to a page with `.. ookcite-bibliography::` and `:all:`, or else to the DOI.
+A citation points to its own page bibliography first, then to a page with `.. ookcite-bibliography::` and `:all:`. If neither exists, the citation links to the digital object identifier.

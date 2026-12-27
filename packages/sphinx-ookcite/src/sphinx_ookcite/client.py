@@ -65,6 +65,7 @@ class CollectionEntry:
     pages: str = ""
     tags: tuple[str, ...] = ()
     names: tuple[dict[str, str], ...] = ()
+    reading_copy: dict[str, str] | None = None
 
     @property
     def resolved_key(self) -> str:
@@ -98,6 +99,7 @@ class CollectionEntry:
     def to_dict(self) -> dict[str, Any]:
         return {
             "cite_key": self.resolved_key,
+            **({"reading_copy": self.reading_copy} if self.reading_copy else {}),
             "title": self.title,
             "authors": list(self.authors),
             "names": list(self.names or (_author_parts(author) for author in self.authors)),

@@ -1,0 +1,93 @@
+{
+ "name": "Reading copies",
+ "entries": [
+  {
+   "metadata": {
+    "cite_key": "draft",
+    "title": "First draft",
+    "year": 2026
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/0000000000000001",
+    "version": "submittedVersion",
+    "extra": "not-in-the-record"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "accepted",
+    "title": "A paper on crystal growth",
+    "year": 2026
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/0000000000000002",
+    "version": "acceptedVersion"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "printed",
+    "title": "Published paper",
+    "year": 2026
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/1234567890abcdef",
+    "version": "publishedVersion"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "private",
+    "title": "An invitation",
+    "year": 2026,
+    "url": "https://read.turtletech.us/read/1234567890abcdef#for=private-fixture",
+    "oa_pdf_url": "https://read.turtletech.us/read/0000000000000001?for=private-fixture"
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/1234567890abcdef#for=private-fixture",
+    "version": "publishedVersion"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "wrong",
+    "title": "Unrecognised version",
+    "year": 2026
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/1234567890abcdef",
+    "version": "manuscript"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "nested",
+    "title": "Copy in metadata",
+    "year": 2026,
+    "reading_copy": {
+     "url": "https://read.turtletech.us/read/0000000000000002",
+     "version": "acceptedVersion"
+    }
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "tagged",
+    "title": "Address with a query",
+    "year": 2026
+   },
+   "reading_copy": {
+    "url": "https://read.turtletech.us/read/0000000000000002?source=untrusted",
+    "version": "publishedVersion"
+   }
+  },
+  {
+   "metadata": {
+    "cite_key": "file",
+    "title": "File to keep",
+    "year": 2026,
+    "oa_pdf_url": "https://example.org/paper.pdf"
+   }
+  }
+ ]
+}
