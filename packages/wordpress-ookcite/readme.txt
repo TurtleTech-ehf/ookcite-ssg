@@ -8,18 +8,18 @@ Stable tag: 0.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Embed live, searchable, faceted academic bibliographies and BibTeX exports from OokCite shared collections.
+Add a searchable list of papers to your site. Readers can open public reading copies and export citations.
 
 == Description ==
 
-OokCite Bibliographies lets university labs, faculty sites, and research groups embed live publication lists from public [OokCite](https://ookcite.turtletech.us/) collections without raw `<script>` or `<iframe>` tags.
+Put an [OokCite](https://ookcite.turtletech.us/) collection on a lab or faculty page. Choose **Read online** to find the papers that open in the [Reading Room](https://read.turtletech.us/). A paper with an open PDF has a separate download link.
 
-Features:
+The plugin includes the following controls.
 
-* Gutenberg **OokCite Collection** block + `[ookcite_collection]` and `[ookcite_bib]` shortcodes.
-* Server-side caching via WordPress Transients (`wp_remote_get`) so pages render fast, crawlable HTML and Schema.org `ScholarlyArticle` JSON-LD even on restricted university WordPress multisite installs.
-* Zero-dependency faceted browser UI: full-text search, year pills, venue/type/tag filters, OA PDF toggle, subset `.bib` / CSL-JSON export, and Copy BibTeX / APA / IEEE / Chicago.
-* Named collection aliases under **Settings -> OokCite**.
+* Use the **OokCite Collection** block or the `[ookcite_collection]` and `[ookcite_bib]` shortcodes.
+* WordPress caches the collection in transients. The page includes the references and structured data for each scholarly article.
+* Search by text, year, venue, type or tag. Copy a citation or export selected references.
+* Name collections under **Settings -> OokCite**.
 
 == Installation ==
 

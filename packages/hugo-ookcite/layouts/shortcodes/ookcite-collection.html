@@ -82,6 +82,10 @@
             <div class="ook-entry-main">
               <span class="ook-entry-title">{{ .title }}</span>
               {{- with .authors }}<div class="ook-authors">{{ delimit (first 6 .) ", " }}</div>{{ end }}
+              {{- if .reading_copy }}
+                {{- $label := partial "ookcite/reading-label.html" .reading_copy.version }}
+                <a class="ook-badge ook-read" href="{{ .reading_copy.url }}" rel="noreferrer noopener" aria-label="{{ $label }} - {{ .title }}">{{ $label }}</a>
+              {{- end }}
             </div>
           </li>
           {{- end -}}

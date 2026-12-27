@@ -11,6 +11,7 @@ public/
 _site/
 site/
 node_modules/
+!packages/core/package-lock.json
 .venv/
 .ookcite_cache/
 .org-timestamps/

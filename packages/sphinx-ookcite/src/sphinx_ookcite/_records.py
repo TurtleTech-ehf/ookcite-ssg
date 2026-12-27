@@ -8,6 +8,7 @@ records that every one of them has to read the same way.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from typing import Any
@@ -95,6 +96,44 @@ def _tags(raw: Any) -> list[str]:
     return [tag for tag in map(_text, raw) if tag] if isinstance(raw, list) else []
 
 
+READ_LABELS = {
+    "submittedVersion": "Read (preprint)",
+    "acceptedVersion": "Read (accepted manuscript)",
+    "publishedVersion": "Read",
+}
+
+
+def reading_copy(raw: Any) -> dict[str, str] | None:
+    """Keep just the public address and version of an explicit offer."""
+    if not isinstance(raw, dict):
+        return None
+    url, version = raw.get("url"), raw.get("version")
+    if not isinstance(version, str) or version not in READ_LABELS:
+        return None
+    if not isinstance(url, str) or not re.fullmatch(
+        r"https://read\.turtletech\.us/read/[0-9a-f]{16}", url
+    ):
+        return None
+    return {"url": url, "version": version}
+
+
+def reading_link(raw: Any, title: str) -> str:
+    copy = reading_copy(raw)
+    if not copy:
+        return ""
+    label = READ_LABELS[copy["version"]]
+    title = html.escape(title).replace("\r", "&#13;").replace("\n", "&#10;")
+    return (
+        f'<a class="ook-badge ook-read" href="{copy["url"]}" rel="noreferrer noopener" '
+        f'aria-label="{label} - {title}">{label}</a>'
+    )
+
+
+def public_field(value: Any) -> str:
+    url = _text(value)
+    return "" if "/read/" in url and re.search(r"[?#&]for=", url, re.IGNORECASE) else url
+
+
 def normalize_record(item: dict[str, Any]) -> dict[str, Any]:
     """Flatten one API entry; ``metadata`` wins over the fields around it."""
     meta = item.get("metadata")
@@ -109,7 +148,9 @@ def normalize_record(item: dict[str, Any]) -> dict[str, Any]:
 
     authors = _authors(pick("authors", "author"))
     years = (pick(key) for key in ("year", "published_year", "publication_year", "date", "issued"))
+    copy = reading_copy(item.get("reading_copy"))
     return {
+        **({"reading_copy": copy} if copy else {}),
         "cite_key": _text(pick("cite_key", "citation_key", "key")),
         "title": _text(pick("title")) or "Untitled",
         "authors": [name for name, _parts in authors],
@@ -117,8 +158,8 @@ def normalize_record(item: dict[str, Any]) -> dict[str, Any]:
         "year": next((year for year in map(_year, years) if year), None),
         "venue": _text(pick(*VENUE_KEYS)),
         "doi": _DOI_PREFIX_RE.sub("", _text(pick("doi"))),
-        "url": _text(pick("url")),
-        "oa_pdf_url": _text(pick("oa_pdf_url", "pdf_url", "open_access_url")),
+        "url": public_field(pick("url")),
+        "oa_pdf_url": public_field(pick("oa_pdf_url", "pdf_url", "open_access_url")),
         "abstract": _text(pick("abstract", "abstract_text")),
         "entry_type": _entry_type(pick("entry_type", "type")),
         "volume": _text(pick("volume")),

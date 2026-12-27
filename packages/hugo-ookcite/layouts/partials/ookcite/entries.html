@@ -26,7 +26,18 @@
       "pages" (slice "pages")
     -}}
       {{- $value := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" $keys) -}}
-      {{- $text = merge $text (dict $name (partial "ookcite/text.html" $value)) -}}
+      {{- $field := partial "ookcite/text.html" $value -}}
+      {{- if and (in (slice "url" "oa_pdf_url") $name) (in $field "/read/") (findRE `(?i)[?#&]for=` $field 1) -}}
+        {{- $field = "" -}}
+      {{- end -}}
+      {{- $text = merge $text (dict $name $field) -}}
+    {{- end -}}
+
+    {{- $copy := $item.reading_copy -}}
+    {{- if and (reflect.IsMap $copy) (eq (printf "%T" $copy.url) "string") -}}
+      {{- if and (partial "ookcite/reading-label.html" $copy.version) (findRE `^https://read\.turtletech\.us/read/[0-9a-f]{16}$` $copy.url 1) -}}
+        {{- $text = merge $text (dict "reading_copy" (dict "url" $copy.url "version" $copy.version)) -}}
+      {{- end -}}
     {{- end -}}
 
     {{- $rawAuthors := partial "ookcite/pick.html" (dict "metadata" $meta "item" $item "keys" (slice "authors" "author")) | default slice -}}

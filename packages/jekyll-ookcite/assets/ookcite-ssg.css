@@ -156,6 +156,18 @@ h3.ook-title {
   color: var(--ook-accent);
 }
 
+.ook-badge.ook-read {
+  min-height: 2rem;
+  border-color: var(--ook-accent);
+  color: var(--ook-fg);
+  font-weight: 650;
+}
+
+.ookcite-widget :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .ook-badge--oa {
   border-color: color-mix(in srgb, var(--ook-oa) 45%, var(--ook-border));
   color: var(--ook-oa);

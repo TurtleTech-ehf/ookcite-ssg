@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "tests",
+    "types": ["node"],
+    "noEmit": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["tests/*.mts"]
+}

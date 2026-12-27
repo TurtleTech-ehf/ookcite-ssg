@@ -1,10 +1,10 @@
-# hugo-ookcite
+# Hugo publication lists
 
-Hugo Module for [OokCite](https://ookcite.turtletech.us/) providing build-time `resources.GetRemote` prefetch & caching, static `.bib` export, SOTA faceted client-side filtering, and citation cards.
+The [OokCite](https://ookcite.turtletech.us/) module fetches the collection with `resources.GetRemote` when Hugo builds your site. Hugo caches the records and writes a `.bib` file. Visitors can filter papers, copy a citation and [read a public copy](https://read.turtletech.us/) from the list.
 
 ## Install
 
-The module needs Hugo 0.141 or later, and Go to download it. In a site that does not use modules yet, start with:
+Install Hugo 0.141 or later and Go. For your first module, initialise the site with this command.
 
 ```bash
 hugo mod init example.org/my-site
@@ -17,13 +17,13 @@ hugo mod init example.org/my-site
     path = "github.com/TurtleTech-ehf/ookcite-ssg/packages/hugo-ookcite"
 ```
 
-Load the assets once in the `<head>` of your layout. Pages without a shortcode do not get them:
+Put the asset partial in the `<head>` of your layout. It loads the script and stylesheet once on each page that uses a shortcode.
 
 ```html
 {{ partial "ookcite/assets.html" . }}
 ```
 
-The script of the OokCite API is added only on pages with a collection in `mode="component"` or `mode="iframe"`; the other pages show what the build has read. `ookcite_web_component = false` in the front matter leaves it out, `true` always adds it.
+The partial loads the remote script for `mode="component"` and `mode="iframe"`. Other pages use the collection that Hugo fetched. Set `ookcite_web_component` in the front matter to `true` to include the script on every page or `false` to omit it.
 
 ## Shortcodes
 
@@ -35,4 +35,4 @@ The script of the OokCite API is added only on pages with a collection in `mode=
 {{< ookcite-cite title="My Paper" authors="Rohit Goswami" year="2026" doi="10.1016/j.molliq.2026.129516" >}}
 ```
 
-When a collection cannot be loaded, the build prints a warning and the browser loads it. Hugo does not fetch from private addresses by default; for an instance of your own there, pass `api_base` and allow it under `security.http.urls`.
+A failed request during the build produces a warning. The browser then requests the collection. If you run OokCite at a private address, set `api_base` and add that address to `security.http.urls`.

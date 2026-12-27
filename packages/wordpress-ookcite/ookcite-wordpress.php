@@ -268,6 +268,17 @@ function ookcite_wp_doi_url( string $doi ): string {
 	return 'https://doi.org/' . preg_replace( '/%25([0-9A-Fa-f]{2})/', '%$1', $path );
 }
 
+/** The labels refer to the manuscript a reader opens. */
+const OOKCITE_WP_READ_LABELS = array(
+	'submittedVersion' => 'Read (preprint)',
+	'acceptedVersion'  => 'Read (accepted manuscript)',
+	'publishedVersion' => 'Read',
+);
+
+function ookcite_wp_public_field( string $url ): string {
+	return false !== strpos( $url, '/read/' ) && preg_match( '/[?#&]for=/i', $url ) ? '' : $url;
+}
+
 /**
  * Convert an OokCite API entry into the normalized payload expected by ookcite-ssg.js.
  *
@@ -314,7 +325,7 @@ function ookcite_wp_normalize_entry( array $entry ): array {
 	}
 	$title = ookcite_wp_text( $pick( 'title' ) );
 
-	return array(
+	$record = array(
 		'cite_key'   => ookcite_wp_text( $pick( 'cite_key', 'citation_key', 'key' ) ),
 		'title'      => '' !== $title ? $title : 'Untitled',
 		'authors'    => array_column( $people, 0 ),
@@ -322,8 +333,8 @@ function ookcite_wp_normalize_entry( array $entry ): array {
 		'year'       => $year,
 		'venue'      => ookcite_wp_text( $pick( 'venue', 'journal', 'container_title', 'container-title', 'booktitle', 'institution', 'school', 'publisher' ) ),
 		'doi'        => (string) preg_replace( '#^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)#i', '', ookcite_wp_text( $pick( 'doi' ) ) ),
-		'url'        => ookcite_wp_text( $pick( 'url' ) ),
-		'oa_pdf_url' => ookcite_wp_text( $pick( 'oa_pdf_url', 'pdf_url', 'open_access_url' ) ),
+		'url'        => ookcite_wp_public_field( ookcite_wp_text( $pick( 'url' ) ) ),
+		'oa_pdf_url' => ookcite_wp_public_field( ookcite_wp_text( $pick( 'oa_pdf_url', 'pdf_url', 'open_access_url' ) ) ),
 		'abstract'   => ookcite_wp_text( $pick( 'abstract', 'abstract_text' ) ),
 		'entry_type' => '' !== $type ? $type : 'article',
 		'volume'     => ookcite_wp_text( $pick( 'volume' ) ),
@@ -331,6 +342,15 @@ function ookcite_wp_normalize_entry( array $entry ): array {
 		'pages'      => ookcite_wp_text( $pick( 'pages' ) ),
 		'tags'       => $tags,
 	);
+	$copy = $entry['reading_copy'] ?? null;
+	if ( is_array( $copy ) && is_string( $copy['version'] ?? null ) && isset( OOKCITE_WP_READ_LABELS[ $copy['version'] ] )
+		&& is_string( $copy['url'] ?? null ) && preg_match( '~\Ahttps://read\.turtletech\.us/read/[0-9a-f]{16}\z~', $copy['url'] ) ) {
+		$record['reading_copy'] = array(
+			'url'     => $copy['url'],
+			'version' => $copy['version'],
+		);
+	}
+	return $record;
 }
 
 /**
@@ -500,9 +520,17 @@ function ookcite_wp_render_collection( array $atts ): string {
 			: '<span class="ook-entry-title">' . $esc_html( $item['title'] ) . '</span>';
 		$authors     = implode( ', ', array_slice( $item['authors'], 0, 6 ) ) . ( count( $item['authors'] ) > 6 ? ' et al.' : '' );
 		$meta        = implode( ' · ', array_filter( array( $item['venue'], (string) $item['year'] ) ) );
+		$read = '';
+		if ( isset( $item['reading_copy'] ) ) {
+			$copy  = $item['reading_copy'];
+			$label = OOKCITE_WP_READ_LABELS[ $copy['version'] ];
+			$read  = '<a class="ook-badge ook-read" href="' . $esc_url( $copy['url'] ) . '" rel="noreferrer noopener" aria-label="'
+				. $esc_attr( $label . ' - ' . $item['title'] ) . '">' . $esc_html( $label ) . '</a>';
+		}
 		$items_html .= '<li class="ook-entry"><div class="ook-entry-main">' . $title_html
 			. ( '' !== $authors ? '<div class="ook-authors">' . $esc_html( $authors ) . '</div>' : '' )
 			. ( '' !== $meta ? '<div class="ook-meta">' . $esc_html( $meta ) . '</div>' : '' )
+			. $read
 			. '</div></li>';
 	}
 

@@ -1,4 +1,4 @@
-#+title: ookcite-ssg
+#+title: OokCite for static sites
 #+options: toc:nil num:nil title:nil
 
 #+begin_export rst
@@ -10,11 +10,28 @@ ookcite-ssg
 
 #+end_export
 
-Static site generator plugins for [[https://ookcite.turtletech.us/][OokCite]], sharing one zero-dependency
-browser engine (=packages/core=) for faceted filtering, client-side subset
-=.bib= and CSL-JSON export, APA/IEEE/Chicago copy, and inline citation popovers.
+Put an [[https://ookcite.turtletech.us/][OokCite]] collection on a publications page.
+Visitors can find a paper by title, author, year, venue or tag, then copy a citation or download the references they selected.
 
-* Live Demo
+* Read a paper
+
+For a paper you have permission to share, [[https://turtletech.us/reading-room/][publish a reading copy]] from your Ridley group library.
+Bring the public links into the shared collection in OokCite, then rebuild the site.
+Open the page in a signed-out browser and choose *Read* beside the paper.
+The [[https://read.turtletech.us/][Reading Room]] opens without a sign-in.
+
+*Read online* filters the list to papers with a public reading copy.
+The label identifies a preprint or an accepted manuscript.
+*OA PDF* filters the list to open files.
+A paper can have both links.
+Neither filter changes the citation.
+
+The generated list contains an ordinary link.
+It makes no request to the Reading Room until someone follows it.
+A withdrawn paper can leave a stale link in a built page.
+Refresh the collection and rebuild the site to remove that link.
+
+* Live example
 
 #+begin_export rst
 .. ookcite-collection:: antics
