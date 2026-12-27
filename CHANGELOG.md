@@ -4,6 +4,17 @@ All notable changes to **ookcite-ssg** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and Conventional Commits via Cocogitto.
 
 - - -
+## Release [v0.3.0](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.2.6..v0.3.0) - 2026-12-26
+
+Visitors can open a public copy beside the citation on a publications page.
+The link names the version of the manuscript.
+A separate link offers the PDF when the collection includes a file for download.
+
+All seven plugins check the link before they send it to the browser.
+Each plugin accepts public Reading Room addresses and leaves personal invitations out of the list and its data.
+The build compiles the browser script from TypeScript and checks that every plugin carries the same script.
+
+- - -
 ## [v0.2.6](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.2.5..v0.2.6) - 2026-12-23
 A Hugo site loads the script of the OokCite API only on pages with a collection in `mode="component"` or
 `mode="iframe"`. Readers of the other pages no longer contact the API.
