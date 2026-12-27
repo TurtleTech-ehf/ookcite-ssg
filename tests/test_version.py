@@ -41,10 +41,28 @@ def read(root: Path, rel: str, pattern: str) -> str:
     return found[0]
 
 
+def latest_release(changelog: str) -> str:
+    heading = next(line for line in changelog.splitlines() if line.startswith("## "))
+    match = re.match(r"^## (?:Release )?\[v([^\]]+)\]", heading)
+    assert match, f"Invalid first release heading {heading}"
+    return match[1]
+
+
+@pytest.mark.parametrize("label", ["", "Release "])
+def test_first_release_wins_for_both_changelog_formats(label: str) -> None:
+    changelog = f"# Changelog\n\n## {label}[v2.0.1](compare)\n\n## [v1.0.0](compare)"
+    assert latest_release(changelog) == "2.0.1"
+
+
+def test_invalid_first_release_cannot_hide_behind_a_valid_older_one() -> None:
+    with pytest.raises(AssertionError, match="Invalid first release heading"):
+        latest_release("## Release 2.0.1\n\n## [v1.0.0](compare)")
+
+
 @pytest.mark.parametrize(("rel", "pattern"), PLACES)
 def test_every_package_names_the_latest_release(rel: str, pattern: str) -> None:
     changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    released = re.search(r"^## \[v([^\]]+)\]", changelog, re.MULTILINE)[1]
+    released = latest_release(changelog)
     assert read(REPO, rel, pattern) == released
 
 
