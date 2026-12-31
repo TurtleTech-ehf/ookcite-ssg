@@ -53,7 +53,7 @@ from .roles import ookcite_role
 try:
     from ._version import __version__
 except ImportError:
-    __version__ = "0.3.0"
+    __version__ = "0.3.1"
 
 logger = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "_static"
