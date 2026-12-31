@@ -4,6 +4,7 @@ message: "If you use ookcite-ssg, please cite it using this metadata."
 type: software
 version: "0.3.1"
 date-released: "2026-12-31"
+doi: "10.5281/zenodo.25822489"
 authors:
   - family-names: Goswami
     given-names: Rohit
