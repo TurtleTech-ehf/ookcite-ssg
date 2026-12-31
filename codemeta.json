@@ -1,0 +1,48 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "ookcite-ssg",
+  "description": "Static site generator bibliography plugins for OokCite across Sphinx, MkDocs, Hugo, Jekyll, Astro, Eleventy, VitePress, Docusaurus, Quarto, and WordPress.",
+  "version": "0.3.1",
+  "identifier": "https://doi.org/10.5281/zenodo.25822489",
+  "license": "https://spdx.org/licenses/MIT",
+  "url": "https://ookcite.turtletech.us",
+  "codeRepository": "https://github.com/TurtleTech-ehf/ookcite-ssg",
+  "issueTracker": "https://github.com/TurtleTech-ehf/ookcite-ssg/issues",
+  "programmingLanguage": [
+    "Python",
+    "JavaScript",
+    "Ruby",
+    "Lua",
+    "PHP"
+  ],
+  "applicationCategory": "Scholarly citation verification and bibliography management",
+  "keywords": [
+    "ookcite",
+    "static-site-generator",
+    "bibliography",
+    "citations",
+    "bibtex",
+    "csl",
+    "scholarly-communication"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0000-0002-2393-8056",
+      "givenName": "Rohit",
+      "familyName": "Goswami",
+      "email": "rgoswami@ieee.org",
+      "affiliation": {
+        "@type": "Organization",
+        "name": "TurtleTech ehf",
+        "url": "https://turtletech.us"
+      }
+    }
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "TurtleTech ehf",
+    "url": "https://turtletech.us"
+  }
+}
