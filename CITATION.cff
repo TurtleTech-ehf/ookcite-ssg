@@ -7,6 +7,23 @@ date-released: "2026-12-26"
 authors:
   - family-names: Goswami
     given-names: Rohit
+    orcid: "https://orcid.org/0000-0002-2393-8056"
     affiliation: "TurtleTech ehf"
 repository-code: "https://github.com/TurtleTech-ehf/ookcite-ssg"
 url: "https://ookcite.turtletech.us"
+license: MIT
+abstract: >-
+  Plugins that put an OokCite collection on a publications page built with
+  Sphinx, MkDocs, Hugo, Jekyll, Astro, Eleventy, VitePress, Docusaurus,
+  Quarto or WordPress. Visitors can search and filter the list, copy a
+  citation, download selected references as BibTeX or Citation Style
+  Language (CSL) JSON, and open a public reading copy of a paper. The
+  WordPress plugin uses the GPL-2.0-or-later license.
+keywords:
+  - ookcite
+  - static-site-generator
+  - bibliography
+  - citations
+  - bibtex
+  - csl
+  - scholarly-communication
