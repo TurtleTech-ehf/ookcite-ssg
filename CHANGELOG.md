@@ -4,6 +4,13 @@ All notable changes to **ookcite-ssg** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and Conventional Commits via Cocogitto.
 
 - - -
+## Release [v0.3.1](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.3.0..v0.3.1) - 2026-12-31
+
+This release completes the citation metadata in `CITATION.cff`.
+That file now records the author's `orcid`, the license (`MIT`) and a short description of the plugins.
+Pushing a version tag publishes a GitHub release, which Zenodo archives.
+
+- - -
 ## Release [v0.3.0](https://github.com/TurtleTech-ehf/ookcite-ssg/compare/v0.2.6..v0.3.0) - 2026-12-26
 
 Visitors can open a public copy beside the citation on a publications page.
