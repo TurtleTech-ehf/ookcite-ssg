@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that main has the tag and CITATION.cff names its version
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: $TAG is not a vX.Y.Z tag" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "Error: main does not contain $TAG" >&2
+            exit 1
+          fi
+          if ! grep -qxF "version: \"${TAG#v}\"" CITATION.cff; then
+            echo "Error: CITATION.cff does not name version ${TAG#v}" >&2
+            exit 1
+          fi
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)"
+          echo "range=$previous..HEAD" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Conventional Commits of this release
+        uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+        with:
+          command: check
+          args: ${{ steps.tag.outputs.range }} --ignore-merge-commits
+
+  release:
+    name: Publish the GitHub release
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the release unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a release"
+            exit 0
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v tag="[$TAG]" '
+            /^## / { if (found) exit; if (index($0, tag)) found = 1; next }
+            found && /^- - -$/ { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            echo "Error: CHANGELOG.md has no entry for $TAG" >&2
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes"
