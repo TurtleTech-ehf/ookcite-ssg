@@ -4,11 +4,16 @@ message: "If you use ookcite-ssg, please cite it using this metadata."
 type: software
 version: "0.3.1"
 date-released: "2026-12-31"
+doi: "10.5281/zenodo.25822489"
 authors:
   - family-names: Goswami
     given-names: Rohit
     orcid: "https://orcid.org/0000-0002-2393-8056"
     affiliation: "TurtleTech ehf"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25822489"
+    description: "The concept DOI of the work."
 repository-code: "https://github.com/TurtleTech-ehf/ookcite-ssg"
 url: "https://ookcite.turtletech.us"
 license: MIT

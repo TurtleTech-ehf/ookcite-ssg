@@ -3,6 +3,11 @@ message: "If you use sphinx-ookcite in your documentation, please cite it as bel
 title: "sphinx-ookcite"
 version: "0.3.1"
 date-released: "2026-12-31"
+doi: "10.5281/zenodo.25822489"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25822489"
+    description: "The concept DOI of the work."
 repository-code: "https://github.com/TurtleTech-ehf/ookcite-ssg"
 url: "https://ookcite.turtletech.us/docs/"
 license: "MIT"
